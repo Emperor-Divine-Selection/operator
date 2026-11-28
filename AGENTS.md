@@ -82,21 +82,23 @@ http://localhost:5173 {
 
 ```text
 operator/
-├── App.tsx                 # 入口：mount + 顶层 screen 切换
+├── App.tsx                 # 入口：认证门（loading / login / app / error）
 ├── src/
 │   ├── api/
 │   │   ├── types.ts        # 信封 / 领域类型
 │   │   ├── client.ts       # fetch 封装：解析信封、code 分支
-│   │   └── operator.ts     # 运营端接口
-│   ├── auth.ts             # 当前用户 signal / 启动时 /me
+│   │   ├── operator-auth.ts        # me / login / logout
+│   │   └── merchant-applications.ts # list / approve / reject
+│   ├── stores/
+│   │   └── auth.ts         # 全局会话状态：me / signIn / signOut
 │   ├── pages/
 │   │   ├── Login.tsx
-│   │   └── Applications.tsx
+│   │   ├── Applications.tsx
+│   │   └── ApplicationDetail.tsx
 │   └── components/
 │       ├── AppShell.tsx
-│       ├── StatusTabs.tsx
-│       ├── ApplicationTable.tsx
-│       └── ConfirmDialog.tsx
+│       ├── StatusBadge.tsx
+│       └── ReviewDialog.tsx
 ├── dev/Caddyfile
 ├── App.test.tsx
 ├── nsh.json
@@ -104,6 +106,8 @@ operator/
 ```
 
 原则：**先单文件跑通，再按上面的边界拆**；不要为了目录好看提前抽象。
+
+`stores/` 只放全局会话 / 全局 UI 状态；审核列表这类服务器数据用页面级 `resource`，不要塞进 store。
 
 ## 5. 后端契约（唯一真相：runeshop/AGENTS.md §5–§7）
 
@@ -251,9 +255,9 @@ type MerchantApplication = {
 
 - [ ] `git init` + 提交 TSX 模板
 - [ ] `dev/Caddyfile` + 启动脚本
-- [ ] `src/api/types.ts` / `client.ts` / `operator.ts`
+- [ ] `src/api/types.ts` / `client.ts` / `operator-auth.ts` / `merchant-applications.ts`
 - [ ] 启动时 `/me` 探测 + 登录页 + 登出
-- [ ] 审核列表：tab / 分页 / 详情抽屉
+- [ ] 审核列表：tab / 分页 / 详情页
 - [ ] 通过 / 拒绝 + 权限隐藏 + 错误码
 - [ ] `nsh check` / `nsh test` + 手工验收
 - [ ] 第一版跑通后 commit
