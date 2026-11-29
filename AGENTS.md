@@ -38,10 +38,15 @@
 | 运行时 / 构建 | NSH 0.7.2 | `nsh run` / `nsh build` / `nsh test` / `nsh check` |
 | 语言 | TSX | 模板自带 `signal`、`mount`；不是 React |
 | 目标 | `web` | `nsh run --target web`，浏览器里跑 |
-| UI | NSH 内置组件 | `View` / `Text` / `Button` / `Input` / `Table` / `Tabs` / `Pagination` / `AlertDialog` / `Toast` 等；不要引入 React 组件库 |
-| 样式 | 工具类 | 沿用模板的 `class="..."` 和主题 token；企业风、浅色内容、深色侧栏 |
-| 状态 | `signal` | 局部状态优先；不引入全局 store，除非出现跨页共享需求 |
-| 路由 | 暂不引入 | 第一版用顶层 `screen` signal 在登录页 / 列表页之间切换 |
+| UI | NSH 内置组件 | `View` / `Text` / `Button` / `Input` / `Dialog` 等；不要引入 React 组件库 |
+| 样式 | 主题 token | `nsh.json` 的 light/dark token；暗夜秘仪 + 白昼秘仪，不在组件里散写颜色 |
+| 状态 | `signal` | 全局只放会话 / 主题；服务器数据用页面级 `resource` |
+| 路由 | `NavStack` | `router/routes.ts` 定义 route，`components/Routes.tsx` 映射页面；不是 URL 路由 |
+
+> 主题与图标：
+> - 颜色优先用 `bg-background` / `bg-card` / `bg-muted` / `text-foreground` / `text-muted-foreground` / `border-border` / `text-primary` 等 token；状态色集中在 `StatusBadge`。
+> - 图标用本地 SVG（`src/assets/icons`）+ `<Image>` + `tintColor`，经 `src/icons.ts` 导出；不要用 emoji，不要引入 React 图标库。
+> - 明暗切换走 `stores/theme.ts` 的 `setColorScheme` + `Storage` 持久化。
 
 > 注意：`runeshop/AGENTS.md` §17 还写着 operator 是 Vue 3.5 + Vite + Naive UI，那是 2026-11-28 之前的旧口径；operator 实际已经改为 NSH TSX。以本文件为准，runeshop §17 待同步。
 
@@ -75,7 +80,7 @@ http://localhost:5173 {
 
 - 安装 Caddy：`sudo pacman -S caddy`
 - **全程只用 `localhost`**，不要混用 `127.0.0.1`；Cookie 按 host 存，混用等于两套登录态。
-- 检查 / 测试：`nsh check`、`nsh test`
+- 检查 / 测试：`nsh check`、`nsh test --target web`
 - 测试账号：`root / pass1234`（super_admin，`permissions: ["*"]`）；`reviewer1 / pass1234`（reviewer）
 
 ## 4. 目录结构（目标）
@@ -90,15 +95,26 @@ operator/
 │   │   ├── operator-auth.ts        # me / login / logout
 │   │   └── merchant-applications.ts # list / approve / reject
 │   ├── stores/
-│   │   └── auth.ts         # 全局会话状态：me / signIn / signOut
+│   │   ├── auth.ts         # 全局会话状态：me / signIn / signOut
+│   │   └── theme.ts        # 明暗模式 + Storage 持久化
+│   ├── router/
+│   │   └── routes.ts       # Route 类型 + 初始路由
+│   ├── layouts/
+│   │   └── AppShell.tsx    # 纯组装：侧栏 / 顶栏 / 路由
 │   ├── pages/
 │   │   ├── Login.tsx
 │   │   ├── Applications.tsx
 │   │   └── ApplicationDetail.tsx
-│   └── components/
-│       ├── AppShell.tsx
-│       ├── StatusBadge.tsx
-│       └── ReviewDialog.tsx
+│   ├── components/
+│   │   ├── Routes.tsx      # NavStack 映射
+│   │   ├── Sidebar.tsx
+│   │   ├── TopBar.tsx
+│   │   ├── StatusBadge.tsx
+│   │   └── Icon.tsx        # SVG + tintColor
+│   ├── assets/
+│   │   └── icons/          # Lucide 单色 SVG
+│   ├── format.ts           # 时间格式化
+│   └── icons.ts            # 图标资源统一导出
 ├── dev/Caddyfile
 ├── App.test.tsx
 ├── nsh.json
@@ -235,7 +251,7 @@ type MerchantApplication = {
 - 小函数、卫兵写法；错误不要静默吞掉，至少映射成用户可读文案。
 - 组件用函数式 + `signal`；派生值用函数读取，不手动同步多份状态。
 - 优先用 NSH 内置组件和 `class` 工具类；不要为了一个按钮引入外部 UI 库。
-- 测试用 `nsh/test`：`open("./App.tsx")`、`app.press(...)`、`expect(app.texts())`；网络层通过注入 fake client 或 mock `fetch` 隔离。
+- 测试用 `nsh/test`：`open("./App.tsx", { network: ... })`、`app.press(...)`、`expect(app.texts())`；网络层用 `open` 的 `network` 桩，不要自己 mock `fetch`。跑 `nsh test --target web`。
 - 提交信息用中文、动词开头，和 runeshop 保持一致；第一版跑通立刻 commit，别攒大提交。
 
 ## 9. 已知坑
@@ -250,6 +266,8 @@ type MerchantApplication = {
 8. **`permissions` 可能是 `["*"]`**：不要只匹配具体权限码。
 9. **不要做申请人提交界面**：公开接口属于申请人侧，运营端不做。
 10. **runeshop §17 的 Vue 口径已过时**：operator 以本文件的 NSH TSX 为准；改 runeshop 文档时一并修正。
+11. **NSH 组件体只跑一次**：在组件体里读 `signal` 再 `if` 不会随变化重跑；顶层条件分支用 `{() => { ... }}` 或 `<If>`，让它是响应式绑定。
+12. **headless 原生测试没有页面 URL**：相对路径 `fetch` 不工作；测试跑 `nsh test --target web`，或在浏览器里验证。
 
 ## 10. 下一步
 
@@ -259,13 +277,13 @@ type MerchantApplication = {
 - [ ] 启动时 `/me` 探测 + 登录页 + 登出
 - [ ] 审核列表：tab / 分页 / 详情页
 - [ ] 通过 / 拒绝 + 权限隐藏 + 错误码
-- [ ] `nsh check` / `nsh test` + 手工验收
+- [ ] `nsh check` / `nsh test --target web` + 手工验收
 - [ ] 第一版跑通后 commit
 
 ## 11. 验收清单
 
 - [ ] `nsh check` 通过
-- [ ] `nsh test` 通过
+- [ ] `nsh test --target web` 通过
 - [ ] `root` 登录 → 看到 pending 列表 → 通过一条 → 状态变 approved
 - [ ] `reviewer1` 登录 → 能看列表 / 审批；无权限入口按预期隐藏
 - [ ] 未登录访问 → `1002` → 登录页；登录后刷新仍保持登录

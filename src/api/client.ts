@@ -24,6 +24,23 @@ type RequestOptions = {
 };
 
 /**
+ * 浏览器里把相对路径解析成当前页面的绝对 URL。
+ * 原生宿主没有页面，保持相对路径，交给宿主处理。
+ */
+function resolveApiPath(path: string): string {
+  if (path.startsWith("http://") || path.startsWith("https://")) {
+    return path;
+  }
+  if (
+    import.meta.url.startsWith("http://") ||
+    import.meta.url.startsWith("https://")
+  ) {
+    return new URL(path, import.meta.url).toString();
+  }
+  return path;
+}
+
+/**
  * 只做最小校验：确认它像一个信封。
  * data 不校验，因为成功时可能是 null，也可能是任意资源。
  */
@@ -98,7 +115,7 @@ export async function request<T>(
   let response: Response;
 
   try {
-    response = await fetch(path, init);
+    response = await fetch(resolveApiPath(path), init);
   } catch {
     throw new ApiError(TRANSPORT_ERROR_CODE, "网络请求失败，请检查服务是否启动");
   }

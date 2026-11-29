@@ -1,7 +1,9 @@
 import { mount, Text, View } from "nsh";
 
-import type { OperatorMe } from "./src/api/types";
+import { AppShell } from "./src/layouts/AppShell";
+import { Login } from "./src/pages/Login";
 import { auth } from "./src/stores/auth";
+import { theme } from "./src/stores/theme";
 
 function Splash() {
   return (
@@ -26,44 +28,35 @@ function ErrorScreen(props: { onRetry: () => void }) {
   );
 }
 
-function LoginPlaceholder() {
-  return (
-    <View class="flex-1 items-center justify-center bg-background">
-      <Text class="text-foreground">登录页（下一步实现）</Text>
-    </View>
-  );
-}
-
-function AppShellPlaceholder(props: { user: OperatorMe }) {
-  return (
-    <View class="flex-1 gap-2 bg-background p-8">
-      <Text class="text-foreground">已登录：{props.user.username}</Text>
-      <Text class="text-muted-foreground">运营端外壳（下一步实现）</Text>
-    </View>
-  );
-}
-
 function App() {
-  const me = auth.me;
-  const user = me();
+  void theme.init();
 
-  if (me.loading()) {
-    return <Splash />;
-  }
+  return (
+    <View class="flex-1">
+      {() => {
+        const me = auth.me;
+        const user = me();
 
-  if (me.error()) {
-    return <ErrorScreen onRetry={() => me.refetch()} />;
-  }
+        if (me.loading()) {
+          return <Splash />;
+        }
 
-  if (user === undefined) {
-    return <Splash />;
-  }
+        if (me.error()) {
+          return <ErrorScreen onRetry={() => auth.refresh()} />;
+        }
 
-  if (user === null) {
-    return <LoginPlaceholder />;
-  }
+        if (user === undefined) {
+          return <Splash />;
+        }
 
-  return <AppShellPlaceholder user={user} />;
+        if (user === null) {
+          return <Login />;
+        }
+
+        return <AppShell user={user} />;
+      }}
+    </View>
+  );
 }
 
 mount(App);

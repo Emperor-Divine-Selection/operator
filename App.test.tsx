@@ -1,7 +1,6 @@
 import { expect, open, test } from "nsh/test";
 
-// TODO: headless 下相对 URL 的 fetch 还没跑通；先在浏览器手动验证，下一轮修。
-test.skip("shows login when unauthenticated", async () => {
+test("shows login when unauthenticated", async () => {
   const app = await open("./App.tsx", {
     platform: "web",
     network: {
@@ -18,6 +17,6 @@ test.skip("shows login when unauthenticated", async () => {
     },
   });
 
-  await app.waitFor("text:登录页（下一步实现）");
-  expect(app.texts()).toContain("登录页（下一步实现）");
+  await app.waitFor("text:ARCANA");
+  expect(app.texts()).toContain("ARCANA");
 });

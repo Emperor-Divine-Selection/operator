@@ -2,5 +2,53 @@
   "name": "operator",
   "id": "com.example.operator",
   "version": "1.0.0",
-  "build": 1
+  "build": 1,
+  "theme": {
+    "cssVars": {
+      "light": {
+        "--background": "#f2ede3",
+        "--foreground": "#221a33",
+        "--card": "#fbf7ee",
+        "--card-foreground": "#221a33",
+        "--popover": "#fbf7ee",
+        "--popover-foreground": "#221a33",
+        "--primary": "#0f8fa0",
+        "--primary-foreground": "#ffffff",
+        "--secondary": "#e8dfd0",
+        "--secondary-foreground": "#221a33",
+        "--muted": "#e8dfd0",
+        "--muted-foreground": "#6f657f",
+        "--accent": "#6d4aff",
+        "--accent-foreground": "#ffffff",
+        "--destructive": "#b8324f",
+        "--destructive-foreground": "#ffffff",
+        "--border": "#d8cdb8",
+        "--input": "#d8cdb8",
+        "--ring": "#0f8fa0",
+        "--radius": "0.5rem"
+      },
+      "dark": {
+        "--background": "#07070f",
+        "--foreground": "#e9e6ff",
+        "--card": "#10101c",
+        "--card-foreground": "#e9e6ff",
+        "--popover": "#10101c",
+        "--popover-foreground": "#e9e6ff",
+        "--primary": "#52e5ff",
+        "--primary-foreground": "#07070f",
+        "--secondary": "#161628",
+        "--secondary-foreground": "#e9e6ff",
+        "--muted": "#161628",
+        "--muted-foreground": "#8b86ad",
+        "--accent": "#a78bfa",
+        "--accent-foreground": "#07070f",
+        "--destructive": "#ff5c7a",
+        "--destructive-foreground": "#07070f",
+        "--border": "#2b2645",
+        "--input": "#2b2645",
+        "--ring": "#52e5ff",
+        "--radius": "0.5rem"
+      }
+    }
+  }
 }
