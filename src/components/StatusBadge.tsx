@@ -43,9 +43,13 @@ export function StatusBadge(props: { status: ApplicationStatus }) {
 
   return (
     <View
-      class="items-center rounded-full border px-2 py-1"
+      class="flex-row items-center gap-1.5 rounded-full border px-2 py-1"
       style={{ backgroundColor: colors.background, borderColor: colors.border }}
     >
+      <View
+        class="h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: colors.color }}
+      />
       <Text class="text-xs" style={{ color: colors.color }}>
         {meta.label}
       </Text>

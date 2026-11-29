@@ -1,4 +1,5 @@
 import {
+  colorScheme,
   computed,
   effect,
   resource,
@@ -42,7 +43,7 @@ function ErrorState(props: { error: unknown; onRetry: () => void }) {
   }
 
   return (
-    <View class="flex-1 items-center justify-center gap-3 p-6">
+    <View class="min-h-[360px] items-center justify-center gap-3 p-6">
       <Text class="text-sm text-destructive">{message}</Text>
       <Button
         onPress={props.onRetry}
@@ -50,6 +51,95 @@ function ErrorState(props: { error: unknown; onRetry: () => void }) {
       >
         <Text class="text-xs text-muted-foreground">重试</Text>
       </Button>
+    </View>
+  );
+}
+
+function StatCard(props: {
+  label: string;
+  value: number | undefined;
+  tone: "pending" | "approved" | "rejected" | "total";
+}) {
+  function color(): string {
+    if (props.tone === "pending") {
+      return colorScheme() === "dark" ? "#f5c76b" : "#9a6a00";
+    }
+    if (props.tone === "approved") {
+      return colorScheme() === "dark" ? "#35e0a1" : "#0f7a55";
+    }
+    if (props.tone === "rejected") {
+      return colorScheme() === "dark" ? "#ff5c7a" : "#b8324f";
+    }
+    return colorScheme() === "dark" ? "#e9e6ff" : "#221a33";
+  }
+
+  return (
+    <View class="flex-1 gap-1.5 rounded-xl border border-border bg-card p-4">
+      <Text class="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+        {props.label}
+      </Text>
+      <Text class="text-2xl font-semibold" style={{ color: color() }}>
+        {props.value ?? "—"}
+      </Text>
+    </View>
+  );
+}
+
+function emptyTitle(status: ApplicationStatusFilter): string {
+  if (status === "pending") {
+    return "暂无待审申请";
+  }
+  if (status === "approved") {
+    return "暂无已通过申请";
+  }
+  if (status === "rejected") {
+    return "暂无已拒绝申请";
+  }
+  return "暂无入驻申请";
+}
+
+function EmptyState(props: {
+  title: string;
+  showAll: boolean;
+  onRefresh: () => void;
+  onShowAll: () => void;
+}) {
+  return (
+    <View class="min-h-[360px] items-center justify-center gap-5 p-10">
+      <View class="relative h-[180px] w-[180px] items-center justify-center">
+        <View class="absolute h-[180px] w-[180px] rounded-full border border-border" />
+        <View class="absolute h-[130px] w-[130px] rounded-full border border-primary/30" />
+        <View class="absolute h-[72px] w-[72px] rotate-45 border border-accent/30" />
+        <View class="h-2 w-2 rounded-full bg-primary" />
+      </View>
+
+      <View class="items-center gap-1">
+        <Text class="text-lg tracking-[0.12em] text-foreground">
+          {props.title}
+        </Text>
+        <Text class="text-sm text-muted-foreground">
+          当前筛选下没有记录
+        </Text>
+      </View>
+
+      <View class="flex-row gap-2">
+        <Button
+          onPress={props.onRefresh}
+          class="rounded-md border border-border px-4 py-2 active:bg-muted"
+        >
+          <Text class="text-xs text-muted-foreground">刷新</Text>
+        </Button>
+        {props.showAll ? (
+          <Button
+            onPress={props.onShowAll}
+            class="rounded-md bg-primary px-4 py-2 active:bg-primary/90"
+          >
+            <Text class="text-xs font-semibold text-primary-foreground">
+              查看全部
+            </Text>
+          </Button>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -71,11 +161,33 @@ export function Applications(props: {
       listMerchantApplications({ status, page, page_size: PAGE_SIZE }),
   );
 
+  const counts = resource(
+    () => props.refreshKey?.() ?? 0,
+    async () => {
+      const [pending, approved, rejected] = await Promise.all([
+        listMerchantApplications({ status: "pending", page: 1, page_size: 1 }),
+        listMerchantApplications({ status: "approved", page: 1, page_size: 1 }),
+        listMerchantApplications({ status: "rejected", page: 1, page_size: 1 }),
+      ]);
+
+      const pendingTotal = pending.meta.total ?? 0;
+      const approvedTotal = approved.meta.total ?? 0;
+      const rejectedTotal = rejected.meta.total ?? 0;
+
+      return {
+        pending: pendingTotal,
+        approved: approvedTotal,
+        rejected: rejectedTotal,
+        total: pendingTotal + approvedTotal + rejectedTotal,
+      };
+    },
+  );
+
   const total = computed(() => apps()?.meta.total ?? 0);
   const pageCount = computed(() => Math.max(1, Math.ceil(total() / PAGE_SIZE)));
 
   effect(() => {
-    const failure = apps.error();
+    const failure = apps.error() ?? counts.error();
     if (failure instanceof ApiError && failure.code === 1002) {
       auth.refresh();
     }
@@ -97,7 +209,7 @@ export function Applications(props: {
   }
 
   return (
-    <View class="flex-1 gap-4 bg-background p-6">
+    <View class="w-full flex-1 gap-4 bg-background p-6">
       <View class="flex-row items-center justify-between">
         <Text class="text-xs text-muted-foreground">
           商户入驻申请 · 共 {total()} 条
@@ -108,7 +220,14 @@ export function Applications(props: {
         </Text>
       </View>
 
-      <View class="flex-row gap-1">
+      <View class="flex-row gap-3">
+        <StatCard label="待审" value={counts()?.pending} tone="pending" />
+        <StatCard label="已通过" value={counts()?.approved} tone="approved" />
+        <StatCard label="已拒绝" value={counts()?.rejected} tone="rejected" />
+        <StatCard label="总计" value={counts()?.total} tone="total" />
+      </View>
+
+      <View class="flex-row items-center gap-1 self-start rounded-lg border border-border bg-card p-1">
         <Each of={STATUS_TABS} key={(tab) => tab.value}>
           {(tab) => (
             <View
@@ -116,14 +235,14 @@ export function Applications(props: {
               onPress={() => selectStatus(tab().value)}
               class={
                 status() === tab().value
-                  ? "rounded-md border border-primary/30 bg-muted px-3 py-1.5"
-                  : "rounded-md border border-transparent px-3 py-1.5 active:bg-muted"
+                  ? "rounded-md bg-primary px-3 py-1.5"
+                  : "rounded-md px-3 py-1.5 active:bg-muted"
               }
             >
               <Text
                 class={
                   status() === tab().value
-                    ? "text-xs text-primary"
+                    ? "text-xs font-semibold text-primary-foreground"
                     : "text-xs text-muted-foreground"
                 }
               >
@@ -134,7 +253,7 @@ export function Applications(props: {
         </Each>
       </View>
 
-      <View class="flex-1 overflow-hidden rounded-xl border border-border bg-card">
+      <View class="overflow-hidden rounded-xl border border-border bg-card">
         <View class="flex-row items-center gap-3 border-b border-border px-4 py-3">
           <Text class="flex-[2] text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             店铺
@@ -156,7 +275,7 @@ export function Applications(props: {
         {() => {
           if (apps.loading() && apps() === undefined) {
             return (
-              <View class="flex-1 items-center justify-center">
+              <View class="min-h-[360px] items-center justify-center">
                 <Text class="text-sm text-muted-foreground">正在读取申请…</Text>
               </View>
             );
@@ -170,15 +289,17 @@ export function Applications(props: {
           const data = apps();
           if (!data || data.items.length === 0) {
             return (
-              <View class="flex-1 items-center justify-center gap-2">
-                <Text class="text-sm text-muted-foreground">暂无申请</Text>
-                <Text class="text-xs text-muted-foreground">换个状态看看</Text>
-              </View>
+              <EmptyState
+                title={emptyTitle(status())}
+                showAll={status() !== ""}
+                onRefresh={() => apps.refetch()}
+                onShowAll={() => selectStatus("")}
+              />
             );
           }
 
           return (
-            <Scroll class="flex-1">
+            <Scroll style={{ maxHeight: 520 }}>
               <Each of={data.items} key={(application) => application.id}>
                 {(application) => (
                   <View
@@ -186,9 +307,16 @@ export function Applications(props: {
                     onPress={() => props.onOpen(application())}
                     class="flex-row items-center gap-3 border-b border-border px-4 py-3 hover:bg-muted active:bg-muted"
                   >
-                    <Text class="flex-[2] text-sm text-foreground">
-                      {application().shop_name}
-                    </Text>
+                    <View class="flex-[2] flex-row items-center gap-2">
+                      <View class="h-7 w-7 items-center justify-center rounded-full bg-muted">
+                        <Text class="text-xs font-semibold text-primary">
+                          {application().shop_name.slice(0, 1)}
+                        </Text>
+                      </View>
+                      <Text class="text-sm text-foreground">
+                        {application().shop_name}
+                      </Text>
+                    </View>
                     <Text class="flex-1 text-sm text-muted-foreground">
                       {application().username}
                     </Text>

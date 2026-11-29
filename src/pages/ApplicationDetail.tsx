@@ -116,7 +116,7 @@ export function ApplicationDetail(props: {
   }
 
   return (
-    <View class="flex-1 gap-6 bg-background p-6">
+    <View class="w-full flex-1 gap-6 bg-background p-6">
       <View class="flex-row items-start justify-between">
         <View class="gap-2">
           <View class="flex-row items-center gap-3">
