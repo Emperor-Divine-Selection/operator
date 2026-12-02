@@ -2,7 +2,24 @@ import { Text, View } from "nsh";
 import { Icon } from "nsh-icon";
 import { Sparkles } from "nsh-icon-tabler";
 
-export function Sidebar(props: { onHome: () => void }) {
+type SidebarTarget = "applications" | "activation";
+
+export function Sidebar(props: {
+  active: SidebarTarget;
+  onNavigate: (target: SidebarTarget) => void;
+}) {
+  function itemClass(target: SidebarTarget): string {
+    return props.active === target
+      ? "rounded-md border border-primary/30 bg-background px-3 py-2 active:bg-muted"
+      : "rounded-md border border-transparent px-3 py-2 active:bg-muted";
+  }
+
+  function labelClass(target: SidebarTarget): string {
+    return props.active === target
+      ? "text-sm text-foreground"
+      : "text-sm text-muted-foreground";
+  }
+
   return (
     <View class="w-[220px] gap-8 border-r border-border bg-card p-4">
       <View class="gap-1">
@@ -20,10 +37,17 @@ export function Sidebar(props: { onHome: () => void }) {
         </Text>
         <View
           role="button"
-          onPress={props.onHome}
-          class="rounded-md border border-primary/30 bg-background px-3 py-2 active:bg-muted"
+          onPress={() => props.onNavigate("applications")}
+          class={itemClass("applications")}
         >
-          <Text class="text-sm leading-5 text-foreground">入驻审核</Text>
+          <Text class={labelClass("applications")}>入驻审核</Text>
+        </View>
+        <View
+          role="button"
+          onPress={() => props.onNavigate("activation")}
+          class={itemClass("activation")}
+        >
+          <Text class={labelClass("activation")}>待激活商户</Text>
         </View>
       </View>
 

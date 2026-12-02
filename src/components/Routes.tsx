@@ -1,6 +1,7 @@
 import { signal } from "nsh";
 import { NavPage, NavStack, type NavStackState } from "nsh/base";
 
+import { Activation } from "../pages/Activation";
 import { ApplicationDetail } from "../pages/ApplicationDetail";
 import { Applications } from "../pages/Applications";
 import type { Route } from "../router/routes";
@@ -20,6 +21,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
                   props.nav.push({ name: "application", application })
                 }
               />
+            </NavPage>
+          );
+        }
+
+        if (route.name === "activation") {
+          return (
+            <NavPage class="flex-1">
+              <Activation />
             </NavPage>
           );
         }

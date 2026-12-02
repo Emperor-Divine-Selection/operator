@@ -18,6 +18,12 @@ function currentTitle(nav: NavStackState<Route>): string {
   return top ? routeTitle(top) : "";
 }
 
+function activeSection(nav: NavStackState<Route>): "applications" | "activation" {
+  const routes = nav.routes();
+  const top = routes[routes.length - 1];
+  return top?.name === "activation" ? "activation" : "applications";
+}
+
 export function AppShell(props: { user: OperatorMe }) {
   const nav = createNavStack<Route>(createInitialRoutes());
   const signingOut = signal(false);
@@ -37,7 +43,10 @@ export function AppShell(props: { user: OperatorMe }) {
 
   return (
     <View class="flex-1 flex-row bg-background">
-      <Sidebar onHome={() => nav.popToRoot()} />
+      <Sidebar
+        active={activeSection(nav)}
+        onNavigate={(target) => nav.setRoutes([{ name: target }])}
+      />
 
       <View class="flex-1">
         <TopBar

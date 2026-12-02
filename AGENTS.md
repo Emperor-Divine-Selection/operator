@@ -49,6 +49,7 @@
 > - 图标用 `nsh-icon` + `nsh-icon-tabler`：`import { Icon } from "nsh-icon"; import { Moon } from "nsh-icon-tabler";`，颜色用 `class="text-*"`；不要用 emoji、本地 SVG 或 React 图标库。
 > - NSH 0.7.2 必须 pin `0.2.2`：0.2.3 依赖 nsh-core 0.8，会和 0.7.2 撞版本。web test 前先 `rustup target add wasm32-unknown-unknown`。
 > - 明暗切换走 `stores/theme.ts` 的 `setColorScheme` + `Storage` 持久化。
+> - 全局反馈用 `stores/toast.ts` 的 `toast.success/error/info`；`ToastHost` 已挂在 App，固定右上角，不要再手写 alert。
 
 > 注意：`runeshop/AGENTS.md` §17 还写着 operator 是 Vue 3.5 + Vite + Naive UI，那是 2026-11-28 之前的旧口径；operator 实际已经改为 NSH TSX。以本文件为准，runeshop §17 待同步。
 
@@ -95,10 +96,12 @@ operator/
 │   │   ├── types.ts        # 信封 / 领域类型
 │   │   ├── client.ts       # fetch 封装：解析信封、code 分支
 │   │   ├── operator-auth.ts        # me / login / logout
-│   │   └── merchant-applications.ts # list / approve / reject
+│   │   ├── merchant-applications.ts # list / approve / reject
+│   │   └── merchant-invites.ts     # 待激活列表 / 重发邀请
 │   ├── stores/
 │   │   ├── auth.ts         # 全局会话状态：me / signIn / signOut
-│   │   └── theme.ts        # 明暗模式 + Storage 持久化
+│   │   ├── theme.ts        # 明暗模式 + Storage 持久化
+│   │   └── toast.ts        # ToastManager + success/error/info
 │   ├── router/
 │   │   └── routes.ts       # Route 类型 + 初始路由
 │   ├── layouts/
@@ -106,12 +109,14 @@ operator/
 │   ├── pages/
 │   │   ├── Login.tsx
 │   │   ├── Applications.tsx
-│   │   └── ApplicationDetail.tsx
+│   │   ├── ApplicationDetail.tsx
+│   │   └── Activation.tsx  # 待激活商户 + 重发邀请
 │   ├── components/
 │   │   ├── Routes.tsx      # NavStack 映射
 │   │   ├── Sidebar.tsx
 │   │   ├── TopBar.tsx
-│   │   └── StatusBadge.tsx
+│   │   ├── StatusBadge.tsx
+│   │   └── ToastHost.tsx   # 右上角 toast 容器
 │   └── utils/
 │       └── format.ts       # 纯函数：时间格式化
 ├── dev/Caddyfile

@@ -49,3 +49,21 @@ export interface ListApplicationsQuery {
   page?: number;
   page_size?: number;
 }
+
+export interface UnactivatedMerchant {
+  id: string;
+  shop_name: string;
+  username: string;
+  email: string;
+  created_at: string;
+}
+
+export interface UnactivatedMerchantList {
+  items: UnactivatedMerchant[];
+  meta: Meta;
+}
+
+export interface ListUnactivatedMerchantsQuery {
+  page?: number;
+  page_size?: number;
+}
