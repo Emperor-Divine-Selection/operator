@@ -39,13 +39,15 @@
 | 语言 | TSX | 模板自带 `signal`、`mount`；不是 React |
 | 目标 | `web` | `nsh run --target web`，浏览器里跑 |
 | UI | NSH 内置组件 | `View` / `Text` / `Button` / `Input` / `Dialog` 等；不要引入 React 组件库 |
+| 图标 | `nsh-icon` + Tabler | `nsh add nsh-icon@=0.2.2` / `nsh add nsh-icon-tabler@=0.2.2`；颜色用 `text-*` |
 | 样式 | 主题 token | `nsh.json` 的 light/dark token；暗夜秘仪 + 白昼秘仪，不在组件里散写颜色 |
 | 状态 | `signal` | 全局只放会话 / 主题；服务器数据用页面级 `resource` |
 | 路由 | `NavStack` | `router/routes.ts` 定义 route，`components/Routes.tsx` 映射页面；不是 URL 路由 |
 
 > 主题与图标：
 > - 颜色优先用 `bg-background` / `bg-card` / `bg-muted` / `text-foreground` / `text-muted-foreground` / `border-border` / `text-primary` 等 token；状态色集中在 `StatusBadge`。
-> - 图标用本地 SVG（`src/assets/icons`）+ `<Image>` + `tintColor`，经 `src/icons.ts` 导出；不要用 emoji，不要引入 React 图标库。
+> - 图标用 `nsh-icon` + `nsh-icon-tabler`：`import { Icon } from "nsh-icon"; import { Moon } from "nsh-icon-tabler";`，颜色用 `class="text-*"`；不要用 emoji、本地 SVG 或 React 图标库。
+> - NSH 0.7.2 必须 pin `0.2.2`：0.2.3 依赖 nsh-core 0.8，会和 0.7.2 撞版本。web test 前先 `rustup target add wasm32-unknown-unknown`。
 > - 明暗切换走 `stores/theme.ts` 的 `setColorScheme` + `Storage` 持久化。
 
 > 注意：`runeshop/AGENTS.md` §17 还写着 operator 是 Vue 3.5 + Vite + Naive UI，那是 2026-11-28 之前的旧口径；operator 实际已经改为 NSH TSX。以本文件为准，runeshop §17 待同步。
@@ -109,12 +111,9 @@ operator/
 │   │   ├── Routes.tsx      # NavStack 映射
 │   │   ├── Sidebar.tsx
 │   │   ├── TopBar.tsx
-│   │   ├── StatusBadge.tsx
-│   │   └── Icon.tsx        # SVG + tintColor
-│   ├── assets/
-│   │   └── icons/          # Lucide 单色 SVG
-│   ├── format.ts           # 时间格式化
-│   └── icons.ts            # 图标资源统一导出
+│   │   └── StatusBadge.tsx
+│   └── utils/
+│       └── format.ts       # 纯函数：时间格式化
 ├── dev/Caddyfile
 ├── App.test.tsx
 ├── nsh.json
@@ -268,6 +267,7 @@ type MerchantApplication = {
 10. **runeshop §17 的 Vue 口径已过时**：operator 以本文件的 NSH TSX 为准；改 runeshop 文档时一并修正。
 11. **NSH 组件体只跑一次**：在组件体里读 `signal` 再 `if` 不会随变化重跑；顶层条件分支用 `{() => { ... }}` 或 `<If>`，让它是响应式绑定。
 12. **headless 原生测试没有页面 URL**：相对路径 `fetch` 不工作；测试跑 `nsh test --target web`，或在浏览器里验证。
+13. **nsh-icon 版本**：NSH 0.7.2 用 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`；0.2.3 依赖 nsh-core 0.8，会撞两个 nsh-core。`nsh test --target web` 前先 `rustup target add wasm32-unknown-unknown`。
 
 ## 10. 下一步
 

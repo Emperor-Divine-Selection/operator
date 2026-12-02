@@ -1,10 +1,10 @@
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
+import { Icon } from "nsh-icon";
+import { ChevronLeft, Logout, Moon, Sun } from "nsh-icon-tabler";
 
 import type { OperatorMe } from "../api/types";
-import { icons } from "../icons";
 import { theme } from "../stores/theme";
-import { Icon } from "./Icon";
 
 function BackButton(props: { onPress: () => void }) {
   return (
@@ -13,7 +13,7 @@ function BackButton(props: { onPress: () => void }) {
       onPress={props.onPress}
       class="flex-row items-center gap-1 active:opacity-60"
     >
-      <Icon src={icons.chevronLeft} size={14} tone="primary" />
+      <Icon icon={ChevronLeft} size={14} class="text-primary" />
       <Text class="text-sm text-primary">返回</Text>
     </View>
   );
@@ -43,9 +43,9 @@ export function TopBar(props: {
         >
           <View class="flex-row items-center gap-1.5">
             <Icon
-              src={theme.mode() === "dark" ? icons.sun : icons.moon}
+              icon={theme.mode() === "dark" ? Sun : Moon}
               size={13}
-              tone="muted"
+              class="text-muted-foreground"
             />
             <Text class="text-xs text-muted-foreground">
               {theme.mode() === "dark" ? "白昼" : "夜间"}
@@ -60,7 +60,11 @@ export function TopBar(props: {
           class="rounded-md border border-border px-3 py-1.5 active:bg-muted disabled:opacity-50"
         >
           <View class="flex-row items-center gap-1.5">
-            <Icon src={icons.logOut} size={13} tone="muted" />
+            <Icon
+              icon={Logout}
+              size={13}
+              class="text-muted-foreground"
+            />
             <Text class="text-xs text-muted-foreground">
               {props.signingOut ? "登出中…" : "登出"}
             </Text>

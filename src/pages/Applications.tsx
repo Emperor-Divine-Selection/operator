@@ -17,7 +17,7 @@ import type {
   MerchantApplication,
 } from "../api/types";
 import { StatusBadge } from "../components/StatusBadge";
-import { formatDateTime } from "../format";
+import { formatDateTime } from "../utils/format";
 import { auth } from "../stores/auth";
 
 const PAGE_SIZE = 20;

@@ -1,7 +1,6 @@
 import { Text, View } from "nsh";
-
-import { icons } from "../icons";
-import { Icon } from "./Icon";
+import { Icon } from "nsh-icon";
+import { Sparkles } from "nsh-icon-tabler";
 
 export function Sidebar(props: { onHome: () => void }) {
   return (
@@ -31,7 +30,7 @@ export function Sidebar(props: { onHome: () => void }) {
       <View class="flex-1" />
 
       <View class="flex-row items-center gap-2">
-        <Icon src={icons.sparkles} size={12} tone="muted" />
+        <Icon icon={Sparkles} size={12} class="text-muted-foreground" />
         <Text class="text-[10px] tracking-[0.2em] text-muted-foreground">
           OPERATOR CONSOLE
         </Text>
