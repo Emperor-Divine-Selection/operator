@@ -1,7 +1,7 @@
-import { signal, Text, View } from "nsh";
+import { type InputRef, signal, Text, View } from "nsh";
 import { Button, Input } from "nsh/base";
 import { Icon } from "nsh-icon";
-import { Moon, Sparkles, Sun } from "nsh-icon-tabler";
+import { Eye, EyeOff, Moon, Sparkles, Sun } from "nsh-icon-tabler";
 
 import { ApiError } from "../api/client";
 import { auth } from "../stores/auth";
@@ -25,8 +25,11 @@ function loginErrorMessage(error: unknown): string {
 export function Login() {
   const username = signal("");
   const password = signal("");
+  const passwordVisible = signal(false);
   const submitting = signal(false);
   const error = signal<string | null>(null);
+
+  let passwordInput!: InputRef;
 
   async function submit() {
     if (submitting()) {
@@ -107,11 +110,14 @@ export function Login() {
             <Input
               value={username()}
               onChange={({ value }) => username.set(value)}
-              placeholder="operator"
+              placeholder="请输入用户名"
+              autoFocus
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="username"
               returnKeyType="next"
+              submitBehavior="submit"
+              onSubmit={() => passwordInput.focus()}
               class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
             />
           </View>
@@ -120,22 +126,39 @@ export function Login() {
             <Text class="text-xs uppercase tracking-[0.2em] text-muted-foreground">
               密码
             </Text>
-            <Input
-              value={password()}
-              onChange={({ value }) => password.set(value)}
-              masked
-              placeholder="输入密码"
-              autoComplete="current-password"
-              returnKeyType="go"
-              onSubmit={submit}
-              class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
-            />
+            <View class="relative">
+              <Input
+                ref={passwordInput}
+                value={password()}
+                onChange={({ value }) => password.set(value)}
+                masked={!passwordVisible()}
+                placeholder="输入密码"
+                autoComplete="current-password"
+                returnKeyType="go"
+                onSubmit={submit}
+                class="rounded-lg border border-border bg-background px-3 py-2.5 pr-10 text-foreground placeholder:text-muted-foreground focus:border-primary"
+              />
+              <View
+                role="button"
+                accessibilityLabel={passwordVisible() ? "隐藏密码" : "显示密码"}
+                onPress={() => passwordVisible.update((visible) => !visible)}
+                class="absolute bottom-0 right-0 top-0 items-center justify-center px-3 active:opacity-60"
+              >
+                <Icon
+                  icon={passwordVisible() ? EyeOff : Eye}
+                  size={16}
+                  class="text-muted-foreground"
+                />
+              </View>
+            </View>
           </View>
         </View>
 
-        {error() !== null ? (
-          <Text class="text-sm text-destructive">{error()}</Text>
-        ) : null}
+        <View class="min-h-5">
+          {error() !== null ? (
+            <Text class="text-sm text-destructive">{error()}</Text>
+          ) : null}
+        </View>
 
         <Button
           onPress={submit}
