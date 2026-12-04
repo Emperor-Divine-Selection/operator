@@ -1,4 +1,8 @@
-import { ClipboardList, MailPlus } from "nsh-icon-tabler";
+import {
+  ClipboardList,
+  MailPlus,
+  Users,
+} from "nsh-icon-tabler";
 
 import type { Route } from "./routes";
 
@@ -38,6 +42,19 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "activation" },
         icon: MailPlus,
         permission: "merchant_application.list",
+      },
+    ],
+  },
+  {
+    key: "merchant-management",
+    label: "商户管理",
+    items: [
+      {
+        key: "merchants",
+        label: "商户列表",
+        route: { name: "merchants" },
+        icon: Users,
+        permission: "merchant.list",
       },
     ],
   },

@@ -6,6 +6,7 @@ import { Account } from "../pages/Account";
 import { Activation } from "../pages/Activation";
 import { ApplicationDetail } from "../pages/ApplicationDetail";
 import { Applications } from "../pages/Applications";
+import { Merchants } from "../pages/Merchants";
 import type { Route } from "../router/routes";
 
 export function Routes(props: { nav: NavStackState<Route> }) {
@@ -39,6 +40,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
             return (
               <NavPage class="flex-1" animation="none">
                 <Activation />
+              </NavPage>
+            );
+          }
+
+          if (route.name === "merchants") {
+            return (
+              <NavPage class="flex-1" animation="none">
+                <Merchants />
               </NavPage>
             );
           }

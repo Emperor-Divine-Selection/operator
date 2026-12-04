@@ -71,3 +71,31 @@ export interface ListUnactivatedMerchantsQuery {
   page?: number;
   page_size?: number;
 }
+
+export type MerchantRole = "owner" | "staff";
+
+export type MerchantStatus = "active" | "frozen";
+
+export type MerchantStatusFilter = "" | MerchantStatus;
+
+export interface MerchantAccount {
+  id: string;
+  username: string;
+  email: string;
+  shop_id: string;
+  shop_name: string;
+  role: MerchantRole;
+  status: MerchantStatus;
+  created_at: string;
+}
+
+export interface MerchantList {
+  items: MerchantAccount[];
+  meta: Meta;
+}
+
+export interface ListMerchantsQuery {
+  status?: MerchantStatusFilter;
+  page?: number;
+  page_size?: number;
+}
