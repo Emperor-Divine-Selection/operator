@@ -1,6 +1,8 @@
-import { signal } from "nsh";
+import { effect, signal, View } from "nsh";
 import { NavPage, NavStack, type NavStackState } from "nsh/base";
 
+import type { MerchantApplication } from "../api/types";
+import { Account } from "../pages/Account";
 import { Activation } from "../pages/Activation";
 import { ApplicationDetail } from "../pages/ApplicationDetail";
 import { Applications } from "../pages/Applications";
@@ -8,43 +10,64 @@ import type { Route } from "../router/routes";
 
 export function Routes(props: { nav: NavStackState<Route> }) {
   const refreshKey = signal(0);
+  const selected = signal<MerchantApplication | null>(null);
+
+  effect(() => {
+    const routes = props.nav.routes();
+    const top = routes[routes.length - 1];
+    if (top?.name !== "applications") {
+      selected.set(null);
+    }
+  });
 
   return (
-    <NavStack state={props.nav} class="flex-1">
-      {(route) => {
-        if (route.name === "applications") {
-          return (
-            <NavPage class="flex-1">
-              <Applications
-                refreshKey={refreshKey}
-                onOpen={(application) =>
-                  props.nav.push({ name: "application", application })
-                }
-              />
-            </NavPage>
-          );
-        }
+    <View class="relative flex-1">
+      <NavStack state={props.nav} class="flex-1">
+        {(route) => {
+          if (route.name === "applications") {
+            return (
+              <NavPage class="flex-1" animation="none">
+                <Applications
+                  refreshKey={refreshKey}
+                  onOpen={(application) => selected.set(application)}
+                />
+              </NavPage>
+            );
+          }
 
-        if (route.name === "activation") {
+          if (route.name === "activation") {
+            return (
+              <NavPage class="flex-1" animation="none">
+                <Activation />
+              </NavPage>
+            );
+          }
+
           return (
-            <NavPage class="flex-1">
-              <Activation />
+            <NavPage class="flex-1" animation="none">
+              <Account />
             </NavPage>
           );
+        }}
+      </NavStack>
+
+      {() => {
+        const application = selected();
+        if (application === null) {
+          return null;
         }
 
         return (
-          <NavPage class="flex-1">
-            <ApplicationDetail
-              application={route.application}
-              onReviewed={() => {
-                refreshKey.update((value) => value + 1);
-                props.nav.pop();
-              }}
-            />
-          </NavPage>
+          <ApplicationDetail
+            application={application}
+            onClose={() => selected.set(null)}
+            onReviewed={() => {
+              refreshKey.update((value) => value + 1);
+              selected.set(null);
+            }}
+          />
         );
       }}
-    </NavStack>
+    </View>
   );
 }

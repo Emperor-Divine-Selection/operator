@@ -19,8 +19,13 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  /** JSON 请求体；和 rawBody 二选一 */
   body?: unknown;
+  /** 原始字节请求体（头像上传） */
+  rawBody?: ArrayBuffer;
+  /** 原始请求体的 Content-Type */
+  contentType?: string;
 };
 
 /**
@@ -107,7 +112,10 @@ export async function request<T>(
     headers,
   };
 
-  if (options.body !== undefined) {
+  if (options.rawBody !== undefined) {
+    headers["Content-Type"] = options.contentType ?? "application/octet-stream";
+    init.body = options.rawBody;
+  } else if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(options.body);
   }

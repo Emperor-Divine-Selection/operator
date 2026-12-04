@@ -18,6 +18,10 @@ export interface OperatorMe {
   email: string;
   role: "operator";
   permissions: string[];
+  /** 展示名；空值回退到 username */
+  nickname?: string | null;
+  /** 头像 URL；空串表示没设置 */
+  avatar_url?: string | null;
 }
 
 export type ApplicationStatus = "pending" | "approved" | "rejected" | "unspecified";

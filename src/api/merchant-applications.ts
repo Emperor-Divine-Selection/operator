@@ -41,6 +41,26 @@ export async function listMerchantApplications(
 }
 
 /**
+ * 单个申请详情。用于打开抽屉后刷新最新状态；
+ * 1006 申请不存在、1005 无权限、1002 登录失效继续往上抛。
+ */
+export async function getMerchantApplication(
+  applicationId: string,
+): Promise<MerchantApplication> {
+  const envelope = await request<MerchantApplication>(
+    `${API_PREFIX}/operator/merchant-applications/${encodeURIComponent(
+      applicationId,
+    )}`,
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "详情接口没有返回申请单");
+  }
+
+  return envelope.data;
+}
+
+/**
  * 审批通过。成功返回 { merchant_id }；
  * 1006（已处理）、1004（重名）等业务错误继续往上抛。
  */

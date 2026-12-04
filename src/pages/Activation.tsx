@@ -1,5 +1,9 @@
-import { computed, effect, resource, Scroll, signal, Text, View } from "nsh";
-import { Button, Dialog } from "nsh/base";
+import { computed, effect, resource, signal, Text, View } from "nsh";
+import {
+  Button,
+  DataTable,
+  type DataTableColumn,
+} from "nsh/base";
 
 import { ApiError } from "../api/client";
 import {
@@ -7,11 +11,21 @@ import {
   resendMerchantInvite,
 } from "../api/merchant-invites";
 import type { UnactivatedMerchant } from "../api/types";
+import { ContentDialog } from "../components/ContentDialog";
+import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
 import { toast } from "../stores/toast";
 import { formatDateTime } from "../utils/format";
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
+
+const COLUMNS: DataTableColumn[] = [
+  { key: "shop_name", title: "店铺", width: 280, grow: 1 },
+  { key: "username", title: "账号", width: 140 },
+  { key: "email", title: "邮箱", width: 240, grow: 1 },
+  { key: "created_at", title: "通过时间", width: 180 },
+  { key: "action", title: "操作", width: 120, selectable: false },
+];
 
 function ErrorState(props: { error: unknown; onRetry: () => void }) {
   let message = "加载失败，请稍后重试";
@@ -27,11 +41,11 @@ function ErrorState(props: { error: unknown; onRetry: () => void }) {
   }
 
   return (
-    <View class="min-h-[320px] items-center justify-center gap-3 p-6">
+    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
       <Text class="text-sm text-destructive">{message}</Text>
       <Button
         onPress={props.onRetry}
-        class="rounded-md border border-border px-3 py-1.5 active:bg-muted"
+        class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
       >
         <Text class="text-xs text-muted-foreground">重试</Text>
       </Button>
@@ -39,8 +53,75 @@ function ErrorState(props: { error: unknown; onRetry: () => void }) {
   );
 }
 
+function TableSkeleton() {
+  return (
+    <View class="overflow-hidden rounded-xl border border-border bg-card">
+      <View class="flex-row items-center gap-3 border-b border-border bg-muted/20 px-4 py-3">
+        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          店铺
+        </Text>
+        <Text class="w-32 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          账号
+        </Text>
+        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          邮箱
+        </Text>
+        <Text class="w-40 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          通过时间
+        </Text>
+        <Text class="w-28 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          操作
+        </Text>
+      </View>
+
+      <Each of={[1, 2, 3, 4, 5, 6]} key={(row) => row}>
+        {(row) => (
+          <View class="flex-row items-center gap-3 border-b border-border px-4 py-4">
+            <View class="flex-[2] gap-2">
+              <View class="h-3 w-28 rounded bg-muted" />
+              <View class="h-2 w-44 rounded bg-muted/70" />
+            </View>
+            <View class="w-32">
+              <View class="h-3 w-20 rounded bg-muted" />
+            </View>
+            <View class="flex-[2]">
+              <View class="h-3 w-40 rounded bg-muted" />
+            </View>
+            <View class="w-40">
+              <View class="h-3 w-28 rounded bg-muted" />
+            </View>
+            <View class="w-28">
+              <View class="h-7 w-20 rounded-md bg-muted" />
+            </View>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+function EmptyState(props: { onRefresh: () => void }) {
+  return (
+    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
+      <Text class="text-sm font-medium text-foreground">
+        暂无待激活商户
+      </Text>
+      <Text class="text-xs text-muted-foreground">
+        通过审核且还没设置密码的商户会出现在这里
+      </Text>
+      <Button
+        onPress={props.onRefresh}
+        class="mt-2 rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
+      >
+        <Text class="text-xs text-muted-foreground">刷新</Text>
+      </Button>
+    </View>
+  );
+}
+
 export function Activation() {
   const page = signal(1);
+  const pageSize = signal(DEFAULT_PAGE_SIZE);
   const confirming = signal<UnactivatedMerchant | null>(null);
   const resending = signal(false);
   const resendError = signal<string | null>(null);
@@ -48,13 +129,21 @@ export function Activation() {
   const canReview = auth.hasPermission("merchant_application.review");
 
   const merchants = resource(
-    () => page(),
-    (page) =>
-      listUnactivatedMerchants({ page, page_size: PAGE_SIZE }),
+    () => ({
+      page: page(),
+      pageSize: pageSize(),
+    }),
+    ({ page, pageSize }) =>
+      listUnactivatedMerchants({ page, page_size: pageSize }),
   );
 
   const total = computed(() => merchants()?.meta.total ?? 0);
-  const pageCount = computed(() => Math.max(1, Math.ceil(total() / PAGE_SIZE)));
+  const pageCount = computed(() =>
+    Math.max(1, Math.ceil(total() / pageSize())),
+  );
+  const initialLoading = computed(
+    () => merchants.loading() && merchants() === undefined,
+  );
 
   effect(() => {
     const failure = merchants.error();
@@ -68,6 +157,18 @@ export function Activation() {
     if (target !== page()) {
       page.set(target);
     }
+  }
+
+  function changePageSize(next: number) {
+    if (next === pageSize()) {
+      return;
+    }
+    pageSize.set(next);
+    page.set(1);
+  }
+
+  function refresh() {
+    merchants.refetch();
   }
 
   function openConfirm(merchant: UnactivatedMerchant) {
@@ -96,6 +197,7 @@ export function Activation() {
       await resendMerchantInvite(merchant.id);
       confirming.set(null);
       toast.success("邀请已重发", "旧链接已失效，只保留最新一封");
+      merchants.refetch();
     } catch (failure) {
       if (failure instanceof ApiError) {
         if (failure.code === 1006) {
@@ -122,157 +224,168 @@ export function Activation() {
 
   return (
     <View class="w-full flex-1 gap-4 bg-background p-6">
-      <View class="flex-row items-center justify-between">
-        <Text class="text-xs text-muted-foreground">
-          已通过审核，但还没设置密码 · 共 {total()} 个
-          {merchants.loading() && merchants() !== undefined
-            ? " · 刷新中…"
-            : ""}
-        </Text>
-        <Text class="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-          operator / activation
-        </Text>
-      </View>
-
-      <View class="overflow-hidden rounded-xl border border-border bg-card">
-        <View class="flex-row items-center gap-3 border-b border-border px-4 py-3">
-          <Text class="flex-[2] text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            店铺
+      <View class="flex-row items-end justify-between">
+        <View class="gap-1">
+          <Text class="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            operator / activation
           </Text>
-          <Text class="flex-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            账号
+          <Text class="text-2xl font-semibold tracking-[0.04em] text-foreground">
+            待激活商户
           </Text>
-          <Text class="flex-[2] text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            邮箱
-          </Text>
-          <Text class="w-40 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            通过时间
-          </Text>
-          <Text class="w-28 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            操作
+          <Text class="text-xs text-muted-foreground">
+            {() =>
+              initialLoading()
+                ? "正在读取待激活商户…"
+                : `已通过审核，但还没设置密码 · 共 ${total()} 个`
+            }
           </Text>
         </View>
 
-        {() => {
-          if (merchants.loading() && merchants() === undefined) {
-            return (
-              <View class="min-h-[320px] items-center justify-center">
-                <Text class="text-sm text-muted-foreground">
-                  正在读取待激活商户…
-                </Text>
-              </View>
-            );
+        <View class="flex-row items-center gap-3">
+          {() =>
+            merchants.loading() && merchants() !== undefined ? (
+              <Text class="text-[11px] text-muted-foreground">刷新中…</Text>
+            ) : null
           }
+          <Button
+            onPress={refresh}
+            class="rounded-md border border-border px-3 py-2 hover:bg-muted active:bg-muted"
+          >
+            <Text class="text-xs text-muted-foreground">刷新</Text>
+          </Button>
+        </View>
+      </View>
 
-          const failure = merchants.error();
-          if (failure != null) {
-            return (
-              <ErrorState
-                error={failure}
-                onRetry={() => merchants.refetch()}
-              />
-            );
-          }
+      {() => {
+        if (initialLoading()) {
+          return <TableSkeleton />;
+        }
 
-          const data = merchants();
-          if (!data || data.items.length === 0) {
-            return (
-              <View class="min-h-[320px] items-center justify-center gap-2">
-                <Text class="text-sm text-muted-foreground">
-                  暂无待激活商户
+        const failure = merchants.error();
+        if (failure != null) {
+          return <ErrorState error={failure} onRetry={refresh} />;
+        }
+
+        const data = merchants();
+        if (!data || data.items.length === 0) {
+          return <EmptyState onRefresh={refresh} />;
+        }
+
+        return (
+          <View class="min-h-0 flex-1">
+            <DataTable
+              class="flex-1"
+              data={data.items}
+              columns={COLUMNS}
+              rowHeight={56}
+              headerHeight={40}
+              fontSize={13}
+              selection={null}
+              rowSelectable={false}
+              columnSelectable={false}
+              cellSelectable={false}
+              resizableColumns={false}
+              movableColumns={false}
+              stripe={false}
+              accessibilityLabel="待激活商户列表"
+              classes={{
+                root: "rounded-xl border border-border bg-card",
+                header: "bg-muted/20",
+                headerCell: "px-4",
+                row: "border-b border-border",
+                rowHover: "bg-muted/40",
+                cell: "px-4",
+                empty: "min-h-[320px]",
+              }}
+              renderHeaderCell={(cell) => (
+                <Text class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                  {cell.title}
                 </Text>
-                <Text class="text-xs text-muted-foreground">
-                  通过审核的商户会出现在这里
-                </Text>
-              </View>
-            );
-          }
+              )}
+              renderCell={(cell) => {
+                const merchant = data.items[cell.row];
 
-          return (
-            <Scroll style={{ maxHeight: 520 }}>
-              <Each of={data.items} key={(merchant) => merchant.id}>
-                {(merchant) => (
-                  <View class="flex-row items-center gap-3 border-b border-border px-4 py-3">
-                    <View class="flex-[2] flex-row items-center gap-2">
-                      <View class="h-7 w-7 items-center justify-center rounded-full bg-muted">
-                        <Text class="text-xs font-semibold text-primary">
-                          {merchant().shop_name.slice(0, 1)}
-                        </Text>
-                      </View>
+                if (cell.key === "shop_name") {
+                  return (
+                    <View class="gap-0.5">
                       <Text class="text-sm text-foreground">
-                        {merchant().shop_name}
+                        {merchant.shop_name}
+                      </Text>
+                      <Text class="font-mono text-[10px] text-muted-foreground">
+                        {merchant.id}
                       </Text>
                     </View>
+                  );
+                }
 
-                    <Text class="flex-1 text-sm text-muted-foreground">
-                      {merchant().username}
+                if (cell.key === "created_at") {
+                  return (
+                    <Text class="text-xs text-muted-foreground">
+                      {formatDateTime(merchant.created_at)}
                     </Text>
-                    <Text class="flex-[2] text-sm text-muted-foreground">
-                      {merchant().email}
-                    </Text>
-                    <Text class="w-40 text-xs text-muted-foreground">
-                      {formatDateTime(merchant().created_at)}
-                    </Text>
+                  );
+                }
 
-                    <View class="w-28">
-                      {canReview ? (
-                        <Button
-                          testID={`resend-${merchant().id}`}
-                          onPress={() => openConfirm(merchant())}
-                          class="rounded-md border border-border px-2.5 py-1.5 active:bg-muted"
-                        >
-                          <Text class="text-xs text-muted-foreground">
-                            重发邀请
-                          </Text>
-                        </Button>
-                      ) : (
-                        <Text class="text-xs text-muted-foreground">
-                          无权限
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                )}
-              </Each>
-            </Scroll>
-          );
-        }}
-      </View>
+                if (cell.key === "action") {
+                  if (!canReview) {
+                    return (
+                      <Text class="text-xs text-muted-foreground">—</Text>
+                    );
+                  }
+                  return (
+                    <Button
+                      testID={`resend-${merchant.id}`}
+                      onPress={() => openConfirm(merchant)}
+                      class="rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
+                    >
+                      <Text class="text-xs text-muted-foreground">
+                        重发邀请
+                      </Text>
+                    </Button>
+                  );
+                }
 
-      <View class="flex-row items-center justify-between">
-        <Text class="text-xs text-muted-foreground">
-          共 {total()} 个 · 第 {page()} / {pageCount()} 页
-        </Text>
+                return (
+                  <Text
+                    class={
+                      cell.key === "email"
+                        ? "text-sm text-muted-foreground"
+                        : "text-sm text-foreground"
+                    }
+                  >
+                    {cell.text || "—"}
+                  </Text>
+                );
+              }}
+            />
+          </View>
+        );
+      }}
 
-        <View class="flex-row gap-2">
-          <Button
-            onPress={() => goToPage(page() - 1)}
-            disabled={page() <= 1}
-            class="rounded-md border border-border px-3 py-1.5 active:bg-muted disabled:opacity-40"
-          >
-            <Text class="text-xs text-muted-foreground">上一页</Text>
-          </Button>
-          <Button
-            onPress={() => goToPage(page() + 1)}
-            disabled={page() >= pageCount()}
-            class="rounded-md border border-border px-3 py-1.5 active:bg-muted disabled:opacity-40"
-          >
-            <Text class="text-xs text-muted-foreground">下一页</Text>
-          </Button>
-        </View>
-      </View>
+      <TablePagination
+        page={page}
+        pageCount={pageCount}
+        total={total}
+        pageSize={pageSize}
+        loading={initialLoading}
+        loadingLabel="正在读取商户…"
+        unit="个"
+        paginationLabel="待激活商户分页"
+        pageSizeTestID="activation-page-size"
+        onPageChange={goToPage}
+        onPageSizeChange={changePageSize}
+      />
 
-      <Dialog
+      <ContentDialog
         open={confirming() !== null}
-        onOpenChange={(event) => {
-          if (!event.open) {
+        onOpenChange={(open) => {
+          if (!open) {
             closeConfirm();
           }
         }}
         closeOnEscape={!resending()}
         closeOnBackdropPress={!resending()}
-        backdropClass="bg-black/60"
-        class="m-auto w-[420px] gap-4 rounded-2xl border border-border bg-card p-6"
+        class="gap-4 rounded-2xl border border-border bg-card p-6"
       >
         <Text class="text-lg text-foreground">重发邀请</Text>
         <Text class="text-sm text-muted-foreground">
@@ -288,7 +401,7 @@ export function Activation() {
           <Button
             onPress={closeConfirm}
             disabled={resending()}
-            class="rounded-md border border-border px-3 py-2 active:bg-muted disabled:opacity-40"
+            class="rounded-md border border-border px-3 py-2 hover:bg-muted active:bg-muted disabled:opacity-40"
           >
             <Text class="text-xs text-muted-foreground">取消</Text>
           </Button>
@@ -297,14 +410,14 @@ export function Activation() {
             onPress={submitResend}
             disabled={resending()}
             busy={resending()}
-            class="rounded-md bg-primary px-3 py-2 active:bg-primary/90 disabled:opacity-50"
+            class="rounded-md bg-primary px-3 py-2 hover:bg-primary/90 active:bg-primary/90 disabled:opacity-40"
           >
             <Text class="text-xs font-semibold text-primary-foreground">
               {resending() ? "发送中…" : "确认重发"}
             </Text>
           </Button>
         </View>
-      </Dialog>
+      </ContentDialog>
     </View>
   );
 }

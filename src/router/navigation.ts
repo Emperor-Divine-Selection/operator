@@ -1,0 +1,53 @@
+import { ClipboardList, MailPlus } from "nsh-icon-tabler";
+
+import type { Route } from "./routes";
+
+export type NavItem = {
+  key: string;
+  label: string;
+  route: Route;
+  icon: string;
+  permission?: string;
+};
+
+export type NavGroup = {
+  key: string;
+  label: string;
+  items: NavItem[];
+};
+
+/**
+ * 侧栏业务域。只放已经实现的页面；没有页面的域先不建空菜单。
+ * 下一步的「商户管理」会作为独立域加在这里。
+ */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    key: "merchant-onboarding",
+    label: "商户入驻",
+    items: [
+      {
+        key: "applications",
+        label: "入驻审核",
+        route: { name: "applications" },
+        icon: ClipboardList,
+        permission: "merchant_application.list",
+      },
+      {
+        key: "activation",
+        label: "待激活商户",
+        route: { name: "activation" },
+        icon: MailPlus,
+        permission: "merchant_application.list",
+      },
+    ],
+  },
+];
+
+export function groupForRoute(route: Route | undefined): NavGroup | undefined {
+  if (route === undefined) {
+    return undefined;
+  }
+  return NAV_GROUPS.find((group) =>
+    group.items.some((item) => item.route.name === route.name),
+  );
+}

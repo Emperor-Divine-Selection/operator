@@ -35,26 +35,19 @@ function App() {
   return (
     <View class="flex-1">
       {() => {
-        const me = auth.me;
-        const user = me();
-
-        if (me.loading()) {
-          return <Splash />;
-        }
-
-        if (me.error()) {
+        if (auth.me.error()) {
           return <ErrorScreen onRetry={() => auth.refresh()} />;
         }
 
-        if (user === undefined) {
+        const state = auth.session();
+        if (state === "loading") {
           return <Splash />;
         }
-
-        if (user === null) {
+        if (state === "anonymous") {
           return <Login />;
         }
 
-        return <AppShell user={user} />;
+        return <AppShell />;
       }}
 
       <ToastHost />

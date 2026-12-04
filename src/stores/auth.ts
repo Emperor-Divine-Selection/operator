@@ -1,4 +1,4 @@
-import { resource } from "nsh";
+import { computed, resource } from "nsh";
 
 import {
   fetchOperatorMe,
@@ -13,6 +13,22 @@ import type { OperatorMe } from "../api/types";
  * - 页面收到 1002 时调 auth.refresh()
  */
 const me = resource(() => fetchOperatorMe());
+
+/**
+ * 只关心「登录态」的粗粒度派生值。
+ * App 读它决定显示登录页还是外壳；改昵称 / 头像不会改变这个值，
+ * 所以不会把整个 AppShell 重建。
+ */
+const session = computed<"loading" | "anonymous" | "authenticated">(() => {
+  const user = me();
+  if (user === undefined) {
+    return "loading";
+  }
+  if (user === null) {
+    return "anonymous";
+  }
+  return "authenticated";
+});
 
 function currentUser(): OperatorMe | null {
   return me() ?? null;
@@ -52,6 +68,23 @@ async function signOut(): Promise<void> {
   }
 }
 
+type UserPatch = {
+  nickname?: string | null;
+  avatar_url?: string | null;
+};
+
+/**
+ * 局部更新当前用户：昵称、头像这类接口只回一个字段，
+ * 不必为了刷新顶栏再拉一次 /me。
+ */
+function patchUser(patch: UserPatch): void {
+  const user = me();
+  if (user === null || user === undefined) {
+    return;
+  }
+  me.mutate({ ...user, ...patch });
+}
+
 /** 任何页面收到 1002 时调用：重新探测登录态。 */
 function refresh(): void {
   me.refetch();
@@ -59,10 +92,12 @@ function refresh(): void {
 
 export const auth = {
   me,
+  session,
   currentUser,
   isLoggedIn,
   hasPermission,
   signIn,
   signOut,
+  patchUser,
   refresh,
 };

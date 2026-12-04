@@ -1,10 +1,10 @@
 import { signal, View } from "nsh";
 import { createNavStack, type NavStackState } from "nsh/base";
 
-import type { OperatorMe } from "../api/types";
 import { Routes } from "../components/Routes";
 import { Sidebar } from "../components/Sidebar";
 import { TopBar } from "../components/TopBar";
+import { groupForRoute } from "../router/navigation";
 import {
   createInitialRoutes,
   routeTitle,
@@ -18,15 +18,22 @@ function currentTitle(nav: NavStackState<Route>): string {
   return top ? routeTitle(top) : "";
 }
 
-function activeSection(nav: NavStackState<Route>): "applications" | "activation" {
+function currentGroupLabel(nav: NavStackState<Route>): string | undefined {
   const routes = nav.routes();
   const top = routes[routes.length - 1];
-  return top?.name === "activation" ? "activation" : "applications";
+  return groupForRoute(top)?.label;
 }
 
-export function AppShell(props: { user: OperatorMe }) {
+function activeSection(nav: NavStackState<Route>): Route["name"] {
+  const routes = nav.routes();
+  const top = routes[routes.length - 1];
+  return top?.name ?? "applications";
+}
+
+export function AppShell() {
   const nav = createNavStack<Route>(createInitialRoutes());
   const signingOut = signal(false);
+  const currentUser = () => auth.currentUser();
 
   async function signOut() {
     if (signingOut()) {
@@ -41,21 +48,32 @@ export function AppShell(props: { user: OperatorMe }) {
     }
   }
 
+  function openAccount() {
+    const routes = nav.routes();
+    const top = routes[routes.length - 1];
+    if (top?.name === "account") {
+      return;
+    }
+    nav.push({ name: "account" });
+  }
+
   return (
     <View class="flex-1 flex-row bg-background">
       <Sidebar
         active={activeSection(nav)}
-        onNavigate={(target) => nav.setRoutes([{ name: target }])}
+        user={currentUser}
+        signingOut={signingOut()}
+        onNavigate={(route) => nav.setRoutes([route])}
+        onOpenAccount={openAccount}
+        onSignOut={signOut}
       />
 
       <View class="flex-1">
         <TopBar
           title={currentTitle(nav)}
+          groupLabel={currentGroupLabel(nav)}
           canGoBack={nav.routes().length > 1}
           onBack={() => nav.pop()}
-          user={props.user}
-          signingOut={signingOut()}
-          onSignOut={signOut}
         />
 
         <Routes nav={nav} />
