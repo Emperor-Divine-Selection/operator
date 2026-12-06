@@ -99,3 +99,34 @@ export interface ListMerchantsQuery {
   page?: number;
   page_size?: number;
 }
+
+export type CategoryStatus = "active" | "disabled";
+
+export type CategoryStatusFilter = "" | CategoryStatus;
+
+export interface Category {
+  id: string;
+  parent_id: string;
+  name: string;
+  sort_order: number;
+  status: CategoryStatus;
+  child_count: number;
+  product_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ListCategoriesQuery {
+  status?: CategoryStatusFilter;
+}
+
+export interface CreateCategoryInput {
+  parent_id?: string | null;
+  name: string;
+  sort_order?: number;
+}
+
+export interface UpdateCategoryInput {
+  name?: string;
+  sort_order?: number;
+}

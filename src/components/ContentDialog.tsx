@@ -14,6 +14,7 @@ export function ContentDialog(props: {
   onOpenChange: (open: boolean) => void;
   closeOnEscape?: boolean;
   closeOnBackdropPress?: boolean;
+  widthClass?: string;
   class?: string;
   children?: JSX.Element;
 }) {
@@ -29,9 +30,9 @@ export function ContentDialog(props: {
         marginLeft: SIDEBAR_WIDTH,
         marginTop: TOPBAR_HEIGHT,
       }}
-      class={`m-auto w-[420px] translate-x-[116px] translate-y-[32px] ${
-        props.class ?? ""
-      }`}
+      class={`m-auto ${
+        props.widthClass ?? "w-[420px]"
+      } translate-x-[116px] translate-y-[32px] ${props.class ?? ""}`}
     >
       {props.children}
     </Dialog>
