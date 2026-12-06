@@ -34,17 +34,22 @@ export function ContentDialog(props: {
       closeOnEscape={props.closeOnEscape}
       closeOnBackdropPress={props.closeOnBackdropPress}
       animation="none"
-      backdropClass={`bg-black/60 transition-opacity duration-200 ease-out ${
+      style={{
+        transitionDuration: "150ms",
+        transitionTimingFunction: "ease-out",
+      }}
+      backdropClass={`bg-black/60 transition-opacity ease-out ${
         visible() ? "opacity-100" : "opacity-0"
       }`}
       backdropStyle={{
         marginLeft: SIDEBAR_WIDTH,
         marginTop: TOPBAR_HEIGHT,
+        transitionDuration: "120ms",
       }}
       class={`m-auto ${
         props.widthClass ?? "w-[420px]"
-      } translate-x-[116px] translate-y-[32px] transition-all duration-200 ease-out ${
-        visible() ? "opacity-100 scale-100" : "opacity-0 scale-[0.98]"
+      } translate-x-[116px] translate-y-[32px] transition-opacity ${
+        visible() ? "opacity-100" : "opacity-0"
       } ${props.class ?? ""}`}
     >
       {props.children}
