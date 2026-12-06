@@ -130,3 +130,41 @@ export interface UpdateCategoryInput {
   name?: string;
   sort_order?: number;
 }
+
+export type BrandStatus = "active" | "disabled";
+
+export type BrandStatusFilter = "" | BrandStatus;
+
+export interface Brand {
+  id: string;
+  name: string;
+  logo_url: string;
+  sort_order: number;
+  status: BrandStatus;
+  product_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BrandLogo {
+  logo_key: string;
+  logo_url: string;
+}
+
+export interface ListBrandsQuery {
+  status?: BrandStatusFilter;
+  page?: number;
+  page_size?: number;
+}
+
+export interface CreateBrandInput {
+  name: string;
+  logo_key?: string;
+  sort_order?: number;
+}
+
+export interface UpdateBrandInput {
+  name?: string;
+  logo_key?: string;
+  sort_order?: number;
+}

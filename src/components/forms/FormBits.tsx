@@ -87,3 +87,27 @@ export function MetaField(props: {
     </View>
   );
 }
+
+/** 详情字段：标签在上、值在下。 */
+export function DetailField(props: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <View class="gap-1">
+      <Text class="text-[10px] tracking-[0.08em] text-muted-foreground">
+        {props.label}
+      </Text>
+      <Text
+        class={
+          props.mono
+            ? "font-mono text-xs text-foreground"
+            : "text-sm text-foreground"
+        }
+      >
+        {props.value || "—"}
+      </Text>
+    </View>
+  );
+}

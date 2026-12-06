@@ -2,6 +2,7 @@ import {
   ClipboardList,
   Folders,
   MailPlus,
+  Tag,
   Users,
 } from "nsh-icon-tabler";
 
@@ -69,6 +70,13 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "categories" },
         icon: Folders,
         permission: "category.manage",
+      },
+      {
+        key: "brands",
+        label: "品牌管理",
+        route: { name: "brands" },
+        icon: Tag,
+        permission: "brand.manage",
       },
     ],
   },
