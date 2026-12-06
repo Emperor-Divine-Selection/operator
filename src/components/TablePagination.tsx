@@ -70,6 +70,7 @@ export function TablePagination(props: {
           />
 
           <Pagination
+            class="gap-2.5"
             page={props.page()}
             totalPages={props.pageCount()}
             accessibilityLabel={props.paginationLabel}
