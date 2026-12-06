@@ -157,6 +157,36 @@ export interface UpdateCategoryInput {
   sort_order?: number;
 }
 
+export type ProductStatus = "draft" | "on_sale" | "off_shelf";
+
+export type ProductStatusFilter = "" | ProductStatus;
+
+export interface OperatorProduct {
+  id: string;
+  shop_id: string;
+  shop_name: string;
+  shop_logo_url: string;
+  name: string;
+  subtitle: string;
+  status: ProductStatus;
+  archived: boolean;
+  forced_off_shelf: boolean;
+  cover_image_url: string;
+  min_price_cents: number;
+  max_price_cents: number;
+  sku_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ListOperatorProductsQuery {
+  status?: ProductStatusFilter;
+  shop_id?: string;
+  archived?: boolean;
+  page?: number;
+  page_size?: number;
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;

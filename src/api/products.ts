@@ -1,0 +1,41 @@
+import { API_PREFIX, request } from "./client";
+import type {
+  ListOperatorProductsQuery,
+  Meta,
+  OperatorProduct,
+} from "./types";
+
+function buildListQuery(query: ListOperatorProductsQuery): string {
+  const parts: string[] = [];
+
+  if (query.status) {
+    parts.push(`status=${encodeURIComponent(query.status)}`);
+  }
+  if (query.shop_id) {
+    parts.push(`shop_id=${encodeURIComponent(query.shop_id)}`);
+  }
+  if (query.archived) {
+    parts.push("archived=true");
+  }
+  if (query.page !== undefined) {
+    parts.push(`page=${query.page}`);
+  }
+  if (query.page_size !== undefined) {
+    parts.push(`page_size=${query.page_size}`);
+  }
+
+  return parts.length === 0 ? "" : `?${parts.join("&")}`;
+}
+
+export async function listOperatorProducts(
+  query: ListOperatorProductsQuery,
+): Promise<{ items: OperatorProduct[]; meta: Meta }> {
+  const envelope = await request<OperatorProduct[]>(
+    `${API_PREFIX}/operator/products${buildListQuery(query)}`,
+  );
+
+  return {
+    items: envelope.data ?? [],
+    meta: envelope.meta,
+  };
+}
