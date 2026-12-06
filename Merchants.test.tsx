@@ -45,13 +45,59 @@ const staff = {
   created_at: "2026-12-03T07:04:31+00:00",
 };
 
+const shop = {
+  id: owner.shop_id,
+  name: owner.shop_name,
+  created_at: "2026-11-28T08:32:20+00:00",
+  owner_username: owner.username,
+  owner_email: owner.email,
+  merchant_count: 2,
+};
+
+type ShopState = { status: "active" | "frozen" };
+
 function response(body: unknown): StubResponse {
   return { status: 200, body };
 }
 
-function routeFor(user: typeof root) {
+function routeFor(
+  user: typeof root,
+  shopState: ShopState = { status: "active" },
+) {
   return (request: StubRequest): StubResponse => {
     const url = request.url;
+
+    if (/\/operator\/shops\/[^/?]+\/freeze$/.test(url)) {
+      shopState.status = "frozen";
+      return response({
+        code: 0,
+        message: "ok",
+        data: { status: "frozen" },
+        meta: {},
+        trace_id: "",
+      });
+    }
+
+    if (/\/operator\/shops\/[^/?]+\/unfreeze$/.test(url)) {
+      shopState.status = "active";
+      return response({
+        code: 0,
+        message: "ok",
+        data: { status: "active" },
+        meta: {},
+        trace_id: "",
+      });
+    }
+
+    if (/\/operator\/shops\/[^/?]+$/.test(url)) {
+      return response({
+        code: 0,
+        message: "ok",
+        data: { ...shop, status: shopState.status },
+        meta: {},
+        trace_id: "",
+      });
+    }
 
     if (url.includes("/operator/auth/me")) {
       return response({
@@ -138,6 +184,42 @@ test("lists merchants and filters by status", async () => {
   await app.press("id:merchant-tab-frozen");
   await app.waitFor("text:barista");
   expect(app.texts()).not.toContain("ambercafe");
+});
+
+test("opens merchant detail and freezes the shop", async () => {
+  const shopState: ShopState = { status: "active" };
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1440,
+    height: 900,
+    network: {
+      "GET *": routeFor(root, shopState),
+      "PATCH *": routeFor(root, shopState),
+      "POST *": routeFor(root, shopState),
+    },
+  });
+
+  await app.waitFor("text:商户列表");
+  await app.press("text:商户列表");
+  await app.waitFor("text:ambercafe");
+
+  await app.press("text:ambercafe");
+  await app.waitFor("text:店铺信息");
+  expect(app.texts()).toContain("店主账号");
+  expect(app.texts()).toContain("2 个");
+
+  await app.press("id:merchant-freeze");
+  await app.waitFor("text:冻结店铺");
+  await app.press("id:merchant-freeze-confirm");
+  await app.waitFor("text:店铺已冻结");
+  expect(shopState.status).toBe("frozen");
+
+  await app.waitFor("id:merchant-unfreeze");
+  await app.press("id:merchant-unfreeze");
+  await app.waitFor("text:解冻店铺");
+  await app.press("id:merchant-unfreeze-confirm");
+  await app.waitFor("text:店铺已解冻");
+  expect(shopState.status).toBe("active");
 });
 
 test("hides merchant management without permission", async () => {

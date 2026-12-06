@@ -100,6 +100,18 @@ export interface ListMerchantsQuery {
   page_size?: number;
 }
 
+export type ShopStatus = "active" | "frozen";
+
+export interface ShopDetail {
+  id: string;
+  name: string;
+  status: ShopStatus;
+  created_at: string;
+  owner_username: string;
+  owner_email: string;
+  merchant_count: number;
+}
+
 export type CategoryStatus = "active" | "disabled";
 
 export type CategoryStatusFilter = "" | CategoryStatus;
