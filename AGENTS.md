@@ -178,8 +178,8 @@ components/account/     账号摘要、基本资料、安全设置
 - 侧栏入口和危险按钮按权限隐藏，但服务端仍会再拦一次。
 - `permissions` 可能是 `["*"]`，判断时先走通配。
 - 后端实际权限是细粒度的（如 `category.view` / `category.edit` / `shop.freeze`）。
-- 当前导航还残留旧权限码 `merchant.list` / `category.manage` / `brand.manage`；
-  root 的 `*` 会掩盖问题，接角色前必须统一到后端真实权限码。
+- 侧栏入口统一用查看权限：`merchant.view` / `category.view` / `brand.view` / `spec.view` / `attribute.view`。
+- 具体动作按钮还要按各自的 create / edit / delete 等权限隐藏；这一步还没全部补齐。
 
 ## 6. 后端契约
 
@@ -319,13 +319,13 @@ type ShopDetail = {
 9. **模态打开时侧栏不可操作**；测试要先关详情再导航，这是模态的正常行为。
 10. **商户 / 店铺的图片字段没暴露**：模型有 `logo_key` / `avatar_key`，但 gateway DTO 没有 `logo_url` / `avatar_url`；前端先用首字方块。
 11. **没有删除商户接口**：只有店铺冻结 / 解冻；删除账号会涉及订单、店铺、审计，先不做。
-12. **导航权限码有历史残留**：`merchant.list` / `category.manage` / `brand.manage` 和后端细粒度权限不一致；root `*` 会掩盖，接角色前要改。
+12. **动作按钮权限还没全部隐藏**：侧栏入口已经改用 `*.view`；类目 / 品牌的创建、编辑、删除按钮仍主要靠服务端拦截，接角色前要补齐。
 13. **开发端口**：nsh `8790`、Caddy `5173`、gateway `8080`、identity `50051`；页面看 `5173`，接口经 `/api`。
 14. **网关重编译时页面会 502**：identity / gateway 的 cargo-watch 重启期间，`/api` 会短暂不可用；看 `/tmp/opencode/dev.log` 里的「网关已启动」。
 
 ## 9. 下一步
 
-1. 修正导航权限码，让非 `*` 角色也能正确看到 / 隐藏入口。
+1. 补齐类目 / 品牌动作按钮的细粒度权限隐藏。
 2. 规格组 / 规格值页面：列表、建组、建值、编辑、删除；删除被 SKU 使用的数据会返回 `1006`。
 3. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
 4. 等后端补 `logo_url` / `avatar_url` 和删除接口，再做商户图片 / 删除。
