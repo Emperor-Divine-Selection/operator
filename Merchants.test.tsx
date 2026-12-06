@@ -45,16 +45,26 @@ const staff = {
   created_at: "2026-12-03T07:04:31+00:00",
 };
 
-const shop = {
-  id: owner.shop_id,
-  name: owner.shop_name,
-  created_at: "2026-11-28T08:32:20+00:00",
-  owner_username: owner.username,
-  owner_email: owner.email,
-  merchant_count: 2,
+const merchantDetail = {
+  id: owner.id,
+  username: owner.username,
+  email: owner.email,
+  nickname: "琥珀店主",
+  avatar_url: "",
+  role_id: "role-owner",
+  role_code: "owner",
+  role_name: "店主",
+  status: "active",
+  shop_id: owner.shop_id,
+  shop_name: owner.shop_name,
+  shop_logo_url: "",
+  shop_description: "手冲咖啡与烘焙",
+  must_change_password: false,
+  created_at: owner.created_at,
+  updated_at: "2026-12-06T09:00:00+00:00",
 };
 
-type ShopState = { status: "active" | "frozen" };
+type MerchantState = { status: "active" | "frozen" };
 
 function response(body: unknown): StubResponse {
   return { status: 200, body };
@@ -62,38 +72,41 @@ function response(body: unknown): StubResponse {
 
 function routeFor(
   user: typeof root,
-  shopState: ShopState = { status: "active" },
+  merchantState: MerchantState = { status: "active" },
 ) {
   return (request: StubRequest): StubResponse => {
     const url = request.url;
 
-    if (/\/operator\/shops\/[^/?]+\/freeze$/.test(url)) {
-      shopState.status = "frozen";
+    if (/\/operator\/merchants\/[^/?]+\/freeze$/.test(url)) {
+      merchantState.status = "frozen";
       return response({
         code: 0,
         message: "ok",
-        data: { status: "frozen" },
+        data: { id: owner.id, status: "frozen" },
         meta: {},
         trace_id: "",
       });
     }
 
-    if (/\/operator\/shops\/[^/?]+\/unfreeze$/.test(url)) {
-      shopState.status = "active";
+    if (/\/operator\/merchants\/[^/?]+\/unfreeze$/.test(url)) {
+      merchantState.status = "active";
       return response({
         code: 0,
         message: "ok",
-        data: { status: "active" },
+        data: { id: owner.id, status: "active" },
         meta: {},
         trace_id: "",
       });
     }
 
-    if (/\/operator\/shops\/[^/?]+$/.test(url)) {
+    if (/\/operator\/merchants\/[^/?]+$/.test(url)) {
       return response({
         code: 0,
         message: "ok",
-        data: { ...shop, status: shopState.status },
+        data: {
+          ...merchantDetail,
+          status: merchantState.status,
+        },
         meta: {},
         trace_id: "",
       });
@@ -186,16 +199,16 @@ test("lists merchants and filters by status", async () => {
   expect(app.texts()).not.toContain("ambercafe");
 });
 
-test("opens merchant detail and freezes the shop", async () => {
-  const shopState: ShopState = { status: "active" };
+test("opens merchant detail and freezes the account", async () => {
+  const merchantState: MerchantState = { status: "active" };
   const app = await open("./App.tsx", {
     platform: "web",
     width: 1440,
     height: 900,
     network: {
-      "GET *": routeFor(root, shopState),
-      "PATCH *": routeFor(root, shopState),
-      "POST *": routeFor(root, shopState),
+      "GET *": routeFor(root, merchantState),
+      "PATCH *": routeFor(root, merchantState),
+      "POST *": routeFor(root, merchantState),
     },
   });
 
@@ -205,21 +218,22 @@ test("opens merchant detail and freezes the shop", async () => {
 
   await app.press("text:ambercafe");
   await app.waitFor("text:店铺信息");
-  expect(app.texts()).toContain("店主账号");
-  expect(app.texts()).toContain("2 个");
+  expect(app.texts()).toContain("琥珀店主");
+  expect(app.texts()).toContain("手冲咖啡与烘焙");
+  expect(app.texts()).toContain("已设置");
 
   await app.press("id:merchant-freeze");
-  await app.waitFor("text:冻结店铺");
+  await app.waitFor("text:冻结商户账号");
   await app.press("id:merchant-freeze-confirm");
-  await app.waitFor("text:店铺已冻结");
-  expect(shopState.status).toBe("frozen");
+  await app.waitFor("text:商户账号已冻结");
+  expect(merchantState.status).toBe("frozen");
 
   await app.waitFor("id:merchant-unfreeze");
   await app.press("id:merchant-unfreeze");
-  await app.waitFor("text:解冻店铺");
+  await app.waitFor("text:解冻商户账号");
   await app.press("id:merchant-unfreeze-confirm");
-  await app.waitFor("text:店铺已解冻");
-  expect(shopState.status).toBe("active");
+  await app.waitFor("text:商户账号已解冻");
+  expect(merchantState.status).toBe("active");
 });
 
 test("hides merchant management without permission", async () => {

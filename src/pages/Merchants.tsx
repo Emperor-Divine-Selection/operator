@@ -8,13 +8,17 @@ import {
 } from "nsh";
 
 import { ApiError } from "../api/client";
-import { listMerchants } from "../api/merchants";
-import { freezeShop, getShop, unfreezeShop } from "../api/shops";
+import {
+  freezeMerchant,
+  getMerchant,
+  listMerchants,
+  unfreezeMerchant,
+} from "../api/merchants";
 import type {
   MerchantAccount,
+  MerchantDetail,
+  MerchantStatus,
   MerchantStatusFilter,
-  ShopDetail,
-  ShopStatus,
 } from "../api/types";
 import { MerchantDetailDialog } from "../components/merchants/MerchantDetailDialog";
 import { MerchantHeader } from "../components/merchants/MerchantHeader";
@@ -55,10 +59,12 @@ export function Merchants() {
       null,
   );
 
-  const shop = resource(
-    () => selected()?.shop_id ?? null,
-    (shopId) =>
-      shopId === null ? Promise.resolve(null) : getShop(shopId),
+  const detail = resource<string | null, MerchantDetail | null>(
+    () => selectedId(),
+    (merchantId) =>
+      merchantId === null
+        ? Promise.resolve(null as MerchantDetail | null)
+        : getMerchant(merchantId),
   );
 
   const total = computed(() => merchants()?.meta.total ?? 0);
@@ -73,7 +79,7 @@ export function Merchants() {
   );
 
   effect(() => {
-    const failure = merchants.error() ?? shop.error();
+    const failure = merchants.error() ?? detail.error();
     if (failure instanceof ApiError && failure.code === 1002) {
       auth.refresh();
     }
@@ -124,7 +130,7 @@ export function Merchants() {
     }, 200);
   }
 
-  async function changeShopStatus(next: ShopStatus) {
+  async function changeMerchantStatus(next: MerchantStatus) {
     const merchant = selected();
     if (merchant === null) {
       return;
@@ -132,13 +138,15 @@ export function Merchants() {
 
     try {
       if (next === "frozen") {
-        await freezeShop(merchant.shop_id);
+        await freezeMerchant(merchant.id);
       } else {
-        await unfreezeShop(merchant.shop_id);
+        await unfreezeMerchant(merchant.id);
       }
 
-      toast.success(next === "frozen" ? "店铺已冻结" : "店铺已解冻");
-      shop.refetch();
+      toast.success(
+        next === "frozen" ? "商户账号已冻结" : "商户账号已解冻",
+      );
+      detail.refetch();
       merchants.refetch();
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === 1002) {
@@ -148,8 +156,8 @@ export function Merchants() {
     }
   }
 
-  const canFreeze = auth.hasPermission("shop.freeze");
-  const canUnfreeze = auth.hasPermission("shop.unfreeze");
+  const canFreeze = auth.hasPermission("merchant.freeze");
+  const canUnfreeze = auth.hasPermission("merchant.unfreeze");
 
   return (
     <View class="relative w-full flex-1 gap-4 bg-background p-6">
@@ -185,15 +193,15 @@ export function Merchants() {
         return (
           <MerchantDetailDialog
             merchant={merchant}
-            shop={shop}
-            shopLoading={() => shop.loading()}
-            shopFailure={() => shop.error()}
+            detail={detail}
+            detailLoading={() => detail.loading()}
+            detailFailure={() => detail.error()}
             closing={closing}
             canFreeze={canFreeze}
             canUnfreeze={canUnfreeze}
             onClose={closeDetail}
-            onRetryShop={() => shop.refetch()}
-            onChangeShopStatus={changeShopStatus}
+            onRetryDetail={() => detail.refetch()}
+            onChangeMerchantStatus={changeMerchantStatus}
           />
         );
       }}

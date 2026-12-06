@@ -1,8 +1,11 @@
-import { API_PREFIX, request } from "./client";
+import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListMerchantsQuery,
   MerchantAccount,
+  MerchantDetail,
   MerchantList,
+  MerchantStatus,
+  MerchantStatusReply,
 } from "./types";
 
 function buildListQuery(query: ListMerchantsQuery): string {
@@ -37,4 +40,46 @@ export async function listMerchants(
     items: envelope.data ?? [],
     meta: envelope.meta,
   };
+}
+
+export async function getMerchant(
+  merchantId: string,
+): Promise<MerchantDetail> {
+  const envelope = await request<MerchantDetail>(
+    `${API_PREFIX}/operator/merchants/${encodeURIComponent(merchantId)}`,
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "商户详情为空");
+  }
+  return envelope.data;
+}
+
+async function setMerchantStatus(
+  merchantId: string,
+  action: "freeze" | "unfreeze",
+): Promise<MerchantStatus> {
+  const envelope = await request<MerchantStatusReply>(
+    `${API_PREFIX}/operator/merchants/${encodeURIComponent(
+      merchantId,
+    )}/${action}`,
+    { method: "POST" },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "商户状态变更成功但没有返回状态");
+  }
+  return envelope.data.status;
+}
+
+export function freezeMerchant(
+  merchantId: string,
+): Promise<MerchantStatus> {
+  return setMerchantStatus(merchantId, "freeze");
+}
+
+export function unfreezeMerchant(
+  merchantId: string,
+): Promise<MerchantStatus> {
+  return setMerchantStatus(merchantId, "unfreeze");
 }

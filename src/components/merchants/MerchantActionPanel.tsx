@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
 
-export function MerchantShopActionPanel(props: {
+export function MerchantActionPanel(props: {
   freezing: boolean;
   error: () => string | null;
   submitting: () => boolean;
@@ -12,12 +12,12 @@ export function MerchantShopActionPanel(props: {
     <View class="gap-3 border-t border-border bg-muted/10 px-6 py-4">
       <View class="gap-1">
         <Text class="text-sm font-medium text-foreground">
-          {props.freezing ? "冻结店铺" : "解冻店铺"}
+          {props.freezing ? "冻结商户账号" : "解冻商户账号"}
         </Text>
         <Text class="text-xs leading-5 text-muted-foreground">
           {props.freezing
-            ? "冻结后店铺会进入冻结状态，但不会删除商户账号。"
-            : "解冻后店铺会恢复正常状态。"}
+            ? "冻结后这个商户不能登录，但不影响同店铺的其他账号。"
+            : "解冻后这个商户可以重新登录。"}
         </Text>
       </View>
 

@@ -102,16 +102,28 @@ export interface ListMerchantsQuery {
   page_size?: number;
 }
 
-export type ShopStatus = "active" | "frozen";
-
-export interface ShopDetail {
+export interface MerchantDetail {
   id: string;
-  name: string;
-  status: ShopStatus;
+  username: string;
+  email: string;
+  nickname: string;
+  avatar_url: string;
+  role_id: string;
+  role_code: string;
+  role_name: string;
+  status: MerchantStatus;
+  shop_id: string;
+  shop_name: string;
+  shop_logo_url: string;
+  shop_description: string;
+  must_change_password: boolean;
   created_at: string;
-  owner_username: string;
-  owner_email: string;
-  merchant_count: number;
+  updated_at: string;
+}
+
+export interface MerchantStatusReply {
+  id: string;
+  status: MerchantStatus;
 }
 
 export type CategoryStatus = "active" | "disabled";

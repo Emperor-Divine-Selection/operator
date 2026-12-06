@@ -3,42 +3,36 @@ import { Button } from "nsh/base";
 
 import type {
   MerchantAccount,
-  ShopDetail,
-  ShopStatus,
+  MerchantDetail,
+  MerchantStatus,
 } from "../../api/types";
 import { apiErrorMessage } from "../../utils/api-error";
-import { formatDateTime } from "../../utils/format";
 import { ContentDialog } from "../ContentDialog";
-import { LifecycleBadge } from "../LifecycleBadge";
-import { DetailField } from "../forms/FormBits";
+import { MerchantActionPanel } from "./MerchantActionPanel";
+import { MerchantDetailBody } from "./MerchantDetailBody";
 import { MerchantDetailHeader } from "./MerchantDetailHeader";
-import { MerchantShopActionPanel } from "./MerchantShopActionPanel";
 
-type ShopAction = "freeze" | "unfreeze";
-
-function roleText(role: MerchantAccount["role"]): string {
-  return role === "owner" ? "店主" : role === "staff" ? "店小二" : role;
-}
+type MerchantAction = "freeze" | "unfreeze";
 
 export function MerchantDetailDialog(props: {
   merchant: MerchantAccount;
-  shop: () => ShopDetail | null | undefined;
-  shopLoading: () => boolean;
-  shopFailure: () => unknown;
+  detail: () => MerchantDetail | null | undefined;
+  detailLoading: () => boolean;
+  detailFailure: () => unknown;
   closing: () => boolean;
   canFreeze: boolean;
   canUnfreeze: boolean;
   onClose: () => void;
-  onRetryShop: () => void;
-  onChangeShopStatus: (status: ShopStatus) => Promise<void>;
+  onRetryDetail: () => void;
+  onChangeMerchantStatus: (status: MerchantStatus) => Promise<void>;
 }) {
-  const action = signal<ShopAction | null>(null);
+  const action = signal<MerchantAction | null>(null);
   const error = signal<string | null>(null);
   const submitting = signal(false);
 
   const disabled = () => props.closing() || submitting();
 
-  function openAction(next: ShopAction) {
+  function openAction(next: MerchantAction) {
     if (disabled()) {
       return;
     }
@@ -68,7 +62,7 @@ export function MerchantDetailDialog(props: {
     error.set(null);
 
     try {
-      await props.onChangeShopStatus(
+      await props.onChangeMerchantStatus(
         current === "freeze" ? "frozen" : "active",
       );
       LayoutAnimation.configureNext(
@@ -77,9 +71,9 @@ export function MerchantDetailDialog(props: {
       action.set(null);
     } catch (failure) {
       error.set(
-        apiErrorMessage(failure, "店铺状态变更失败", {
-          1005: "没有操作店铺的权限",
-          1006: "店铺状态已变更",
+        apiErrorMessage(failure, "商户状态变更失败", {
+          1005: "没有操作商户账号的权限",
+          1006: "商户状态已经变化，请刷新后重试",
         }),
       );
     } finally {
@@ -88,25 +82,21 @@ export function MerchantDetailDialog(props: {
   }
 
   function footerText(): string {
-    if (props.shopLoading()) {
-      return "正在读取店铺状态…";
+    if (props.detailLoading()) {
+      return "正在读取商户状态…";
     }
-    if (props.shopFailure() !== undefined) {
-      return "店铺信息加载失败";
+    if (props.detailFailure() !== undefined) {
+      return "商户详情加载失败";
     }
 
-    const shop = props.shop();
-    if (!shop) {
-      return "店铺信息不可用";
+    const detail = props.detail();
+    if (!detail) {
+      return "商户详情不可用";
     }
-    if (shop.status === "active") {
-      return props.canFreeze
-        ? "店铺操作"
-        : "当前账号没有冻结店铺权限";
+    if (detail.status === "active") {
+      return props.canFreeze ? "账号操作" : "当前账号没有冻结权限";
     }
-    return props.canUnfreeze
-      ? "店铺操作"
-      : "当前账号没有解冻店铺权限";
+    return props.canUnfreeze ? "账号操作" : "当前账号没有解冻权限";
   }
 
   return (
@@ -125,26 +115,26 @@ export function MerchantDetailDialog(props: {
     >
       <MerchantDetailHeader
         merchant={props.merchant}
-        shop={props.shop}
+        detail={props.detail}
         disabled={disabled}
         onClose={props.onClose}
       />
 
       {() => {
-        const failure = props.shopFailure();
+        const failure = props.detailFailure();
         if (failure === undefined) {
           return null;
         }
         return (
           <View class="flex-row items-center justify-between gap-3 border-b border-destructive/20 bg-destructive/10 px-6 py-2.5">
             <Text class="flex-1 text-xs text-destructive">
-              {apiErrorMessage(failure, "店铺信息加载失败", {
-                1005: "没有查看店铺详情的权限",
-                1006: "店铺不存在或已被删除",
+              {apiErrorMessage(failure, "商户详情加载失败", {
+                1005: "没有查看商户详情的权限",
+                1006: "商户不存在或已被删除",
               })}
             </Text>
             <Button
-              onPress={props.onRetryShop}
+              onPress={props.onRetryDetail}
               class="rounded-md border border-destructive/30 px-2.5 py-1.5 hover:bg-destructive/15 active:bg-destructive/20"
             >
               <Text class="text-[11px] text-destructive">重试</Text>
@@ -153,95 +143,30 @@ export function MerchantDetailDialog(props: {
         );
       }}
 
-      <View class="gap-4 p-6">
-        <View class="rounded-xl border border-border bg-background/40 p-5">
-          <View class="flex-row items-stretch gap-5">
-            <View class="flex-1 gap-3">
-              <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                商户账号
-              </Text>
-              <DetailField
-                label="账号"
-                value={props.merchant.username}
-              />
-              <DetailField label="邮箱" value={props.merchant.email} />
-              <DetailField
-                label="角色"
-                value={roleText(props.merchant.role)}
-              />
-              <View class="items-start gap-1">
-                <Text class="text-[10px] tracking-[0.08em] text-muted-foreground">
-                  账号状态
+      {() => {
+        const detail = props.detail();
+        if (detail === null || detail === undefined) {
+          return (
+            <View class="p-6">
+              <View class="rounded-xl border border-border bg-background/40 p-5">
+                <Text class="text-xs text-muted-foreground">
+                  {props.detailLoading()
+                    ? "正在读取商户详情…"
+                    : "商户详情暂时不可用"}
                 </Text>
-                <LifecycleBadge status={props.merchant.status} />
               </View>
-              <DetailField
-                label="创建时间"
-                value={formatDateTime(props.merchant.created_at)}
-                mono
-              />
             </View>
+          );
+        }
 
-            <View class="w-px bg-border" />
-
-            <View class="flex-1 gap-3">
-              <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                店铺信息
-              </Text>
-              {() => {
-                if (props.shopLoading()) {
-                  return (
-                    <Text class="text-xs text-muted-foreground">
-                      正在读取店铺信息…
-                    </Text>
-                  );
-                }
-
-                const shop = props.shop();
-                if (!shop) {
-                  return (
-                    <Text class="text-xs text-muted-foreground">
-                      暂无店铺信息
-                    </Text>
-                  );
-                }
-
-                return (
-                  <>
-                    <DetailField
-                      label="店主账号"
-                      value={shop.owner_username}
-                    />
-                    <DetailField
-                      label="店主邮箱"
-                      value={shop.owner_email}
-                    />
-                    <DetailField
-                      label="商户数"
-                      value={`${shop.merchant_count} 个`}
-                    />
-                    <DetailField
-                      label="店铺创建时间"
-                      value={formatDateTime(shop.created_at)}
-                      mono
-                    />
-                  </>
-                );
-              }}
-            </View>
-          </View>
-        </View>
-
-        <Text class="text-xs leading-5 text-muted-foreground">
-          冻结 / 解冻只改变店铺状态，不会删除商户账号。
-        </Text>
-      </View>
+        return <MerchantDetailBody detail={detail} />;
+      }}
 
       {() => {
         const current = action();
         if (current !== null) {
           return (
-            <MerchantShopActionPanel
+            <MerchantActionPanel
               freezing={current === "freeze"}
               error={error}
               submitting={submitting}
@@ -251,13 +176,13 @@ export function MerchantDetailDialog(props: {
           );
         }
 
-        const shop = props.shop();
-        const shopAction =
-          shop?.status === "active"
+        const detail = props.detail();
+        const actionKind =
+          detail?.status === "active"
             ? props.canFreeze
               ? "freeze"
               : null
-            : shop?.status === "frozen"
+            : detail?.status === "frozen"
               ? props.canUnfreeze
                 ? "unfreeze"
                 : null
@@ -269,16 +194,16 @@ export function MerchantDetailDialog(props: {
               {footerText()}
             </Text>
 
-            {shopAction === "freeze" ? (
+            {actionKind === "freeze" ? (
               <Button
                 testID="merchant-freeze"
                 onPress={() => openAction("freeze")}
                 disabled={disabled()}
                 class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 hover:bg-destructive/15 active:bg-destructive/20 disabled:opacity-40"
               >
-                <Text class="text-xs text-destructive">冻结店铺</Text>
+                <Text class="text-xs text-destructive">冻结账号</Text>
               </Button>
-            ) : shopAction === "unfreeze" ? (
+            ) : actionKind === "unfreeze" ? (
               <Button
                 testID="merchant-unfreeze"
                 onPress={() => openAction("unfreeze")}
@@ -286,7 +211,7 @@ export function MerchantDetailDialog(props: {
                 class="rounded-md bg-primary px-3 py-2 hover:bg-primary/90 active:bg-primary/90 disabled:opacity-40"
               >
                 <Text class="text-xs font-semibold text-primary-foreground">
-                  解冻店铺
+                  解冻账号
                 </Text>
               </Button>
             ) : null}
