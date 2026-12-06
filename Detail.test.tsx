@@ -142,6 +142,7 @@ test("approves a pending application", async () => {
   await app.press("id:confirm-approve");
 
   await app.waitFor("text:申请已通过");
+  await app.waitFor("text:申请信息", { state: "gone" });
   expect(app.shows("text:申请信息")).toBe(false);
 });
 
@@ -157,5 +158,14 @@ test("requires a reason before rejecting an application", async () => {
   await app.type("id:reject-note", "资料不完整");
   await app.press("id:confirm-reject");
   await app.waitFor("text:申请已拒绝");
+  await app.waitFor("text:申请信息", { state: "gone" });
+  expect(app.shows("text:申请信息")).toBe(false);
+});
+
+test("closes the application detail", async () => {
+  const app = await openDetail(reviewer);
+
+  await app.press("id:close-application-detail");
+  await app.waitFor("text:申请信息", { state: "gone" });
   expect(app.shows("text:申请信息")).toBe(false);
 });

@@ -114,6 +114,9 @@ test("keeps the page after profile update and signs out after password change", 
   await app.press("text:星尘茶馆");
   await app.waitFor("text:申请信息");
 
+  await app.press("id:close-application-detail");
+  await app.waitFor("text:申请信息", { state: "gone" });
+
   await app.press("id:sidebar-account");
   await app.waitFor("text:管理账号资料与登录安全");
 
