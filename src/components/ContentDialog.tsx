@@ -1,4 +1,4 @@
-import type { JSX } from "nsh";
+import { cleanup, signal, type JSX } from "nsh";
 import { Dialog } from "nsh/base";
 
 /** 与 Sidebar / TopBar 的实际尺寸保持一致。 */
@@ -14,10 +14,19 @@ export function ContentDialog(props: {
   onOpenChange: (open: boolean) => void;
   closeOnEscape?: boolean;
   closeOnBackdropPress?: boolean;
+  /** 退场动画进行中；调用方在过渡结束后再卸载。 */
+  closing?: () => boolean;
   widthClass?: string;
   class?: string;
   children?: JSX.Element;
 }) {
+  const entered = signal(false);
+  const timer = setTimeout(() => entered.set(true), 16);
+
+  cleanup(() => clearTimeout(timer));
+
+  const visible = () => entered() && !(props.closing?.() ?? false);
+
   return (
     <Dialog
       open={props.open}
@@ -25,14 +34,18 @@ export function ContentDialog(props: {
       closeOnEscape={props.closeOnEscape}
       closeOnBackdropPress={props.closeOnBackdropPress}
       animation="none"
-      backdropClass="bg-black/60"
+      backdropClass={`bg-black/60 transition-opacity duration-200 ease-out ${
+        visible() ? "opacity-100" : "opacity-0"
+      }`}
       backdropStyle={{
         marginLeft: SIDEBAR_WIDTH,
         marginTop: TOPBAR_HEIGHT,
       }}
       class={`m-auto ${
         props.widthClass ?? "w-[420px]"
-      } translate-x-[116px] translate-y-[32px] ${props.class ?? ""}`}
+      } translate-x-[116px] translate-y-[32px] transition-all duration-200 ease-out ${
+        visible() ? "opacity-100 scale-100" : "opacity-0 scale-[0.98]"
+      } ${props.class ?? ""}`}
     >
       {props.children}
     </Dialog>
