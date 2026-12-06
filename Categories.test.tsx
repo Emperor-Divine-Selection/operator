@@ -195,7 +195,8 @@ test("lists the category tree and creates a child", async () => {
   await app.press("text:小说");
   await app.waitFor("text:类目信息");
   expect(app.texts()).toContain("图书");
-  expect(app.texts()).toContain("2 个");
+  expect(app.shows("text:直接子类目")).toBe(true);
+  expect(app.shows("text:已关联商品")).toBe(true);
 
   await app.press("id:category-add-child");
   await app.waitFor("text:新建类目");
@@ -203,6 +204,20 @@ test("lists the category tree and creates a child", async () => {
   await app.press("id:category-save-create");
   await app.waitFor("text:类目已创建");
   await app.waitFor("text:诗歌");
+  await app.waitFor("text:类目信息");
+  expect(app.texts()).toContain("诗歌");
+});
+
+test("closes the category detail", async () => {
+  const data = initial.map((item) => ({ ...item }));
+  const app = await openCategories(root, data);
+
+  await app.press("text:小说");
+  await app.waitFor("text:类目信息");
+
+  await app.press("id:category-detail-close");
+  await app.waitFor("text:类目信息", { state: "gone" });
+  expect(app.shows("text:类目信息")).toBe(false);
 });
 
 test("shows the backend delete guard", async () => {

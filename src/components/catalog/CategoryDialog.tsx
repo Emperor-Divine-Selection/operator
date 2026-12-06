@@ -1,4 +1,4 @@
-import { signal, Text, View } from "nsh";
+import { cleanup, signal, Text, View } from "nsh";
 import { Button, Input, Select } from "nsh/base";
 
 import type { Category } from "../../api/types";
@@ -40,6 +40,15 @@ export function CategoryDialog(props: {
   );
   const error = signal<string | null>(null);
   const submitting = signal(false);
+  const closing = signal(false);
+
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  cleanup(() => {
+    if (closeTimer !== undefined) {
+      clearTimeout(closeTimer);
+    }
+  });
 
   const isDelete = props.mode === "delete";
   const title =
@@ -70,14 +79,26 @@ export function CategoryDialog(props: {
     );
   }
 
+  function beginClose() {
+    if (closing()) {
+      return;
+    }
+
+    closing.set(true);
+    closeTimer = setTimeout(() => {
+      closeTimer = undefined;
+      props.onClose();
+    }, 200);
+  }
+
   function close() {
     if (!submitting()) {
-      props.onClose();
+      beginClose();
     }
   }
 
   async function submit() {
-    if (submitting()) {
+    if (submitting() || closing()) {
       return;
     }
 
@@ -113,6 +134,7 @@ export function CategoryDialog(props: {
         name: nameValue,
         sortOrder: sortValue,
       });
+      beginClose();
     } catch (failure) {
       error.set(apiErrorMessage(failure, "操作失败，请稍后重试"));
     } finally {
@@ -128,8 +150,10 @@ export function CategoryDialog(props: {
           close();
         }
       }}
-      closeOnEscape={!submitting()}
-      closeOnBackdropPress={!submitting()}
+      closeOnEscape={!submitting() && !closing()}
+      closeOnBackdropPress={!submitting() && !closing()}
+      closing={closing}
+      widthClass={isDelete ? "w-[420px]" : "w-[520px]"}
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
       <Text class="text-lg text-foreground">{title}</Text>
@@ -196,7 +220,7 @@ export function CategoryDialog(props: {
       <View class="flex-row justify-end gap-2">
         <Button
           onPress={close}
-          disabled={submitting()}
+          disabled={submitting() || closing()}
           class="rounded-md border border-border px-3 py-2 hover:bg-muted active:bg-muted disabled:opacity-40"
         >
           <Text class="text-xs text-muted-foreground">取消</Text>
@@ -212,7 +236,7 @@ export function CategoryDialog(props: {
                   : "category-confirm-delete"
           }
           onPress={submit}
-          disabled={submitting()}
+          disabled={submitting() || closing()}
           busy={submitting()}
           class={
             isDelete
