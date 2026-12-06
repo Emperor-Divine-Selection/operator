@@ -4,6 +4,7 @@ export type Route =
   | { name: "merchants" }
   | { name: "categories" }
   | { name: "brands" }
+  | { name: "specs" }
   | { name: "account" };
 
 export function createInitialRoutes(): Route[] {
@@ -25,6 +26,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "brands") {
     return "品牌管理";
+  }
+  if (route.name === "specs") {
+    return "规格管理";
   }
   return "个人中心";
 }

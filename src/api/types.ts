@@ -180,3 +180,21 @@ export interface UpdateBrandInput {
   logo_key?: string;
   sort_order?: number;
 }
+
+export interface SpecValue {
+  id: string;
+  group_id: string;
+  value: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SpecGroup {
+  id: string;
+  name: string;
+  sort_order: number;
+  values: SpecValue[];
+  created_at: string;
+  updated_at: string;
+}
