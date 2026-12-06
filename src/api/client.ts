@@ -72,23 +72,31 @@ function isApiEnvelope(value: unknown): value is ApiEnvelope<unknown> {
   );
 }
 
+/**
+ * 传输层失败给用户看的文案：不暴露 HTTP、JSON、代理或状态码。
+ * 页面已经有重试按钮，用户只需要知道“现在能不能继续”。
+ */
+function transportMessage(status: number): string {
+  if (status === 400 || status === 413 || status === 415 || status === 422) {
+    return "提交的数据格式不正确，请检查后重试";
+  }
+  if (status >= 500) {
+    return "服务暂时不可用，请稍后重试";
+  }
+  return "请求没有成功，请稍后重试";
+}
+
 function parseEnvelope<T>(raw: string, status: number): ApiEnvelope<T> {
   let value: unknown;
 
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new ApiError(
-      TRANSPORT_ERROR_CODE,
-      `服务返回了非 JSON 响应（HTTP ${status}）`,
-    );
+    throw new ApiError(TRANSPORT_ERROR_CODE, transportMessage(status));
   }
 
   if (!isApiEnvelope(value)) {
-    throw new ApiError(
-      TRANSPORT_ERROR_CODE,
-      `服务返回了无法识别的响应（HTTP ${status}）`,
-    );
+    throw new ApiError(TRANSPORT_ERROR_CODE, transportMessage(status));
   }
 
   return value as ApiEnvelope<T>;
@@ -125,7 +133,10 @@ export async function request<T>(
   try {
     response = await fetch(resolveApiPath(path), init);
   } catch {
-    throw new ApiError(TRANSPORT_ERROR_CODE, "网络请求失败，请检查服务是否启动");
+    throw new ApiError(
+      TRANSPORT_ERROR_CODE,
+      "暂时无法连接服务，请检查网络后重试",
+    );
   }
 
   let raw: string;
@@ -135,7 +146,7 @@ export async function request<T>(
   } catch {
     throw new ApiError(
       TRANSPORT_ERROR_CODE,
-      `读取响应失败（HTTP ${response.status}）`,
+      "服务响应异常，请稍后重试",
     );
   }
 
@@ -145,7 +156,9 @@ export async function request<T>(
   if (!response.ok) {
     throw new ApiError(
       TRANSPORT_ERROR_CODE,
-      envelope.message || `服务返回 HTTP ${response.status}`,
+      response.status >= 500
+        ? transportMessage(response.status)
+        : envelope.message || "请求没有成功，请稍后重试",
       envelope.trace_id,
     );
   }

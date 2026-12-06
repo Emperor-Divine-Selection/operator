@@ -146,6 +146,54 @@ test("lists spec groups and values", async () => {
   expect(app.texts()).toContain("尺寸");
 });
 
+test("shows a friendly message when the gateway is unavailable", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1440,
+    height: 900,
+    network: {
+      "GET *": (request: StubRequest): StubResponse => {
+        if (request.url.includes("/operator/auth/me")) {
+          return response({
+            code: 0,
+            message: "ok",
+            data: root,
+            meta: {},
+            trace_id: "",
+          });
+        }
+        if (request.url.includes("/operator/merchant-applications")) {
+          return response({
+            code: 0,
+            message: "ok",
+            data: [],
+            meta: { total: 0, page: 1, page_size: 20 },
+            trace_id: "",
+          });
+        }
+        if (request.url.includes("/operator/spec-groups")) {
+          return { status: 502, body: "Bad Gateway" };
+        }
+        return response({
+          code: 0,
+          message: "ok",
+          data: null,
+          meta: {},
+          trace_id: "",
+        });
+      },
+    },
+  });
+
+  await app.waitFor("text:入驻审核");
+  await app.press("text:规格管理");
+  await app.waitFor("text:服务暂时不可用，请稍后重试");
+
+  expect(app.texts()).not.toContain("HTTP");
+  expect(app.texts()).not.toContain("JSON");
+  expect(app.texts()).not.toContain("502");
+});
+
 test("hides spec management without permission", async () => {
   const app = await open("./App.tsx", {
     platform: "web",
