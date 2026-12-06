@@ -19,13 +19,18 @@ const me = resource(() => fetchOperatorMe());
  * App 读它决定显示登录页还是外壳；改昵称 / 头像不会改变这个值，
  * 所以不会把整个 AppShell 重建。
  */
-const session = computed<"loading" | "anonymous" | "authenticated">(() => {
+const session = computed<
+  "loading" | "anonymous" | "password-change" | "authenticated"
+>(() => {
   const user = me();
   if (user === undefined) {
     return "loading";
   }
   if (user === null) {
     return "anonymous";
+  }
+  if (user.must_change_password) {
+    return "password-change";
   }
   return "authenticated";
 });

@@ -2,6 +2,7 @@ import { mount, Text, View } from "nsh";
 
 import { ToastHost } from "./src/components/ToastHost";
 import { AppShell } from "./src/layouts/AppShell";
+import { ForcePasswordChange } from "./src/pages/ForcePasswordChange";
 import { Login } from "./src/pages/Login";
 import { auth } from "./src/stores/auth";
 import { theme } from "./src/stores/theme";
@@ -45,6 +46,10 @@ function App() {
         }
         if (state === "anonymous") {
           return <Login />;
+        }
+
+        if (state === "password-change") {
+          return <ForcePasswordChange />;
         }
 
         return <AppShell />;

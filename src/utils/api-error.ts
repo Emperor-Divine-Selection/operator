@@ -20,6 +20,9 @@ export function apiErrorMessage(
     if (error.code === 1005) {
       return "没有权限";
     }
+    if (error.code === 1008) {
+      return "请先修改初始密码";
+    }
     if (error.message) {
       return error.message;
     }

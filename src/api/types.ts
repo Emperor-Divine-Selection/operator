@@ -22,6 +22,8 @@ export interface OperatorMe {
   nickname?: string | null;
   /** 头像 URL；空串表示没设置 */
   avatar_url?: string | null;
+  /** 初始密码未改时，业务接口会返回 1008 */
+  must_change_password: boolean;
 }
 
 export type ApplicationStatus = "pending" | "approved" | "rejected" | "unspecified";
