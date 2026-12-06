@@ -56,7 +56,7 @@ export function TopBar(props: {
   type Crumb = { label: string; current: boolean };
 
   function crumbs(): Crumb[] {
-    const items: Crumb[] = [{ label: "运营端", current: false }];
+    const items: Crumb[] = [];
     if (props.groupLabel !== undefined) {
       items.push({ label: props.groupLabel, current: false });
     }
