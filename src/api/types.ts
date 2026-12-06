@@ -198,3 +198,23 @@ export interface SpecGroup {
   created_at: string;
   updated_at: string;
 }
+
+export interface CreateSpecGroupInput {
+  name: string;
+  sort_order: number;
+}
+
+export interface UpdateSpecGroupInput {
+  name?: string;
+  sort_order?: number;
+}
+
+export interface CreateSpecValueInput {
+  value: string;
+  sort_order: number;
+}
+
+export interface UpdateSpecValueInput {
+  value?: string;
+  sort_order?: number;
+}

@@ -2,17 +2,41 @@ import { computed, effect, resource, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 
 import { ApiError } from "../api/client";
-import { listSpecGroups } from "../api/specs";
+import {
+  createSpecGroup,
+  createSpecValue,
+  deleteSpecGroup,
+  deleteSpecValue,
+  listSpecGroups,
+  updateSpecGroup,
+  updateSpecValue,
+} from "../api/specs";
+import type { SpecValue } from "../api/types";
+import { SpecGroupDialog } from "../components/catalog/SpecGroupDialog";
+import { SpecHeader } from "../components/catalog/SpecHeader";
+import type {
+  SpecGroupDialogMode,
+  SpecGroupSubmit,
+} from "../components/catalog/SpecGroupDialog";
+import { SpecValueDialog } from "../components/catalog/SpecValueDialog";
+import type {
+  SpecValueDialogMode,
+  SpecValueSubmit,
+} from "../components/catalog/SpecValueDialog";
 import { SpecGroupList } from "../components/catalog/SpecGroupList";
 import { SpecValuePanel } from "../components/catalog/SpecValuePanel";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
 import { auth } from "../stores/auth";
+import { toast } from "../stores/toast";
 import { apiErrorMessage } from "../utils/api-error";
 
 export function Specs() {
   const groups = resource(() => listSpecGroups());
   const selectedId = signal<string | null>(null);
+  const groupDialog = signal<SpecGroupDialogMode | null>(null);
+  const valueDialog = signal<SpecValueDialogMode | null>(null);
+  const selectedValue = signal<SpecValue | null>(null);
 
   const items = computed(() => groups() ?? []);
   const selected = computed(
@@ -28,6 +52,13 @@ export function Specs() {
     () => groups.loading() && groups() === undefined,
   );
 
+  const canGroupCreate = auth.hasPermission("spec.group.create");
+  const canGroupEdit = auth.hasPermission("spec.group.edit");
+  const canGroupDelete = auth.hasPermission("spec.group.delete");
+  const canValueCreate = auth.hasPermission("spec.value.create");
+  const canValueEdit = auth.hasPermission("spec.value.edit");
+  const canValueDelete = auth.hasPermission("spec.value.delete");
+
   effect(() => {
     const failure = groups.error();
     if (failure instanceof ApiError && failure.code === 1002) {
@@ -39,32 +70,111 @@ export function Specs() {
     groups.refetch();
   }
 
+  function openGroupDialog(mode: SpecGroupDialogMode) {
+    if (valueDialog() !== null) {
+      return;
+    }
+    groupDialog.set(mode);
+  }
+
+  function openValueDialog(
+    mode: SpecValueDialogMode,
+    value: SpecValue | null = null,
+  ) {
+    if (groupDialog() !== null) {
+      return;
+    }
+    selectedValue.set(value);
+    valueDialog.set(mode);
+  }
+
+  async function handleGroupSubmit(input: SpecGroupSubmit) {
+    try {
+      if (input.mode === "create") {
+        const created = await createSpecGroup({
+          name: input.name,
+          sort_order: input.sortOrder,
+        });
+        toast.success("规格组已创建");
+        selectedId.set(created.id);
+        return;
+      }
+
+      const id = input.groupId;
+      if (id === null) {
+        return;
+      }
+
+      if (input.mode === "edit") {
+        await updateSpecGroup(id, {
+          name: input.name,
+          sort_order: input.sortOrder,
+        });
+        toast.success("规格组已更新");
+        return;
+      }
+
+      await deleteSpecGroup(id);
+      toast.success("规格组已删除");
+      selectedId.set(null);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1002) {
+        auth.refresh();
+      }
+      throw failure;
+    }
+  }
+
+  async function handleValueSubmit(input: SpecValueSubmit) {
+    const group = selected();
+    if (group === null) {
+      return;
+    }
+
+    try {
+      if (input.mode === "create") {
+        await createSpecValue(group.id, {
+          value: input.value,
+          sort_order: input.sortOrder,
+        });
+        toast.success("规格值已创建");
+        return;
+      }
+
+      const id = input.valueId;
+      if (id === null) {
+        return;
+      }
+
+      if (input.mode === "edit") {
+        await updateSpecValue(id, {
+          value: input.value,
+          sort_order: input.sortOrder,
+        });
+        toast.success("规格值已更新");
+        return;
+      }
+
+      await deleteSpecValue(id);
+      toast.success("规格值已删除");
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1002) {
+        auth.refresh();
+      }
+      throw failure;
+    }
+  }
+
   return (
     <View class="w-full flex-1 gap-4 bg-background p-6">
-      <View class="flex-row items-end justify-between">
-        <View class="gap-1">
-          <Text class="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            operator / specs
-          </Text>
-          <Text class="text-2xl font-semibold tracking-[0.04em] text-foreground">
-            规格管理
-          </Text>
-          <Text class="text-xs text-muted-foreground">
-            {() =>
-              initialLoading()
-                ? "正在读取规格…"
-                : `商品规格组与值 · ${items().length} 组 / ${valueCount()} 个值`
-            }
-          </Text>
-        </View>
-
-        <Button
-          onPress={refresh}
-          class="rounded-md border border-border px-3 py-2 hover:bg-muted active:bg-muted"
-        >
-          <Text class="text-xs text-muted-foreground">刷新</Text>
-        </Button>
-      </View>
+      <SpecHeader
+        initialLoading={initialLoading}
+        groupCount={() => items().length}
+        valueCount={valueCount}
+        canCreateGroup={canGroupCreate}
+        onCreateGroup={() => openGroupDialog("create")}
+        onRefresh={refresh}
+      />
 
       {() => {
         if (initialLoading()) {
@@ -95,7 +205,7 @@ export function Specs() {
           return (
             <ListEmpty
               title="暂无规格组"
-              description="下一步会支持在这里新建规格组和规格值"
+              description="先新建一个规格组，再添加颜色、尺码这类规格值"
             >
               <Button
                 onPress={refresh}
@@ -114,8 +224,61 @@ export function Specs() {
               selectedId={() => selected()?.id ?? null}
               onSelect={(id) => selectedId.set(id)}
             />
-            <SpecValuePanel group={selected} />
+            <SpecValuePanel
+              group={selected}
+              canEditGroup={canGroupEdit}
+              canDeleteGroup={canGroupDelete}
+              canCreateValue={canValueCreate}
+              canEditValue={canValueEdit}
+              canDeleteValue={canValueDelete}
+              onEditGroup={() => openGroupDialog("edit")}
+              onDeleteGroup={() => openGroupDialog("delete")}
+              onCreateValue={() => openValueDialog("create")}
+              onEditValue={(value) => openValueDialog("edit", value)}
+              onDeleteValue={(value) => openValueDialog("delete", value)}
+            />
           </View>
+        );
+      }}
+
+      {() => {
+        const mode = groupDialog();
+        if (mode === null) {
+          return null;
+        }
+
+        return (
+          <SpecGroupDialog
+            mode={mode}
+            group={selected()}
+            onClose={() => {
+              groupDialog.set(null);
+              refresh();
+            }}
+            onSubmit={handleGroupSubmit}
+          />
+        );
+      }}
+
+      {() => {
+        const mode = valueDialog();
+        const group = selected();
+        if (mode === null || group === null) {
+          return null;
+        }
+
+        return (
+          <SpecValueDialog
+            mode={mode}
+            groupName={group.name}
+            value={selectedValue()}
+            onClose={() => {
+              valueDialog.set(null);
+              selectedValue.set(null);
+              refresh();
+            }}
+            onSubmit={handleValueSubmit}
+          />
         );
       }}
     </View>
