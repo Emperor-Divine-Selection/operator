@@ -14,7 +14,7 @@
 - 账号设置：昵称、头像、修改密码
 - 入驻审核：列表、筛选、分页、详情、通过、拒绝
 - 待激活商户：列表、重发邀请
-- 商户列表：列表、筛选、分页、详情、店铺冻结 / 解冻
+- 商户列表：列表、筛选、分页、详情、单账号冻结 / 解冻
 - 类目管理：树形列表、筛选、新建、编辑、移动、启停、删除、详情
 - 品牌管理：列表、筛选、分页、新建、编辑、Logo、启停、删除
 - 规格管理：规格组 / 规格值增删改
@@ -23,8 +23,7 @@
 还没做：
 
 - 类目参数 / 参数选项页面（后端接口已就绪）
-- 商户详情 / 单账号冻结 / 解冻页面（后端已就绪，见 §11）
-- 店铺列表 / 详情 Logo、简介展示（后端已暴露 `logo_url` / `description`）
+- 店铺列表 / 详情页面（后端已暴露 `logo_url` / `description`）
 - 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史（后端已就绪）
 - 运营角色组、运营账号、审计查询页面（后端已就绪）
 - 仪表盘 / 经营数据
@@ -244,7 +243,8 @@ type Api<T> = {
 | POST | `/operator/operators/{id}/disable` | ★ 停用运营账号 |
 | POST | `/operator/operators/{id}/enable` | ★ 启用运营账号 |
 | POST | `/operator/operators/{id}/reset-password` | ★ 重置为临时密码 |
-| GET | `/operator/audit-logs` | ★ 审计查询，`action` / 分页 |
+| GET | `/operator/audit-logs` | ★ 身份 / 权限 / 店铺审计；过滤 `action` / `actor_id` / `shop_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
+| GET | `/operator/catalog-audit-logs` | ★ 内容审计（类目 / 品牌 / 规格 / 参数）；过滤 `action` / `actor_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
 | GET | `/operator/products` | ★ 全平台商品列表 |
 | GET | `/operator/products/{id}` | ★ 运营商品详情 |
 | POST | `/operator/products/{id}/force-off-shelf` | ★ 强制下架，body `{reason}` |
@@ -416,7 +416,7 @@ type OperatorProduct = {
 7. **nsh-icon 版本要 pin 0.2.2**；0.2.3 会带两个 nsh-core。
 8. **`ContentDialog` 居中靠 `m-auto + translate`**；修改动画不要再加缩放或位移，退场由 `closing` 控制。
 9. **模态打开时侧栏不可操作**；测试要先关详情再导航，这是模态的正常行为。
-10. **图片字段已暴露，页面还没接**：`shops` 有 `logo_url` / `description`，`merchants` 有 `avatar_url` / `shop_logo_url`；空白时用首字方块兜底。
+10. **图片字段**：商户详情已接头像 / 店铺 Logo / 店铺简介；列表接口仍是旧字段，暂不在列表加图片。
 11. **没有删除商户接口**：只有账号冻结 / 解冻和店铺冻结 / 解冻；删除账号会涉及订单、店铺、审计，先不做。
 12. **动作按钮权限还没全部隐藏**：侧栏入口已经改用 `*.view`；类目 / 品牌的创建、编辑、删除按钮仍主要靠服务端拦截，接角色前要补齐。
 13. **开发端口**：nsh `8790`、Caddy `5173`、gateway `8080`、identity `50051`；页面看 `5173`，接口经 `/api`。
@@ -424,10 +424,10 @@ type OperatorProduct = {
 
 ## 9. 下一步
 
-1. 商户详情页 + 单账号冻结 / 解冻；商户列表补店铺 logo、角色名。
-2. 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史。
-3. 运营角色组、运营账号、审计查询页面（后端已就绪）。
-4. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
+1. 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史。
+2. 运营角色组、运营账号、审计查询页面（后端已就绪）。
+3. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
+4. 店铺列表 / 详情页面（后端已就绪）。
 5. 更新 `runeshop/AGENTS.md` 里过时的 operator 口径。
 
 ## 10. 验收清单
