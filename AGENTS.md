@@ -16,16 +16,16 @@
 - 商户列表：列表、筛选、分页、详情、店铺冻结 / 解冻
 - 类目管理：树形列表、筛选、新建、编辑、移动、启停、删除、详情
 - 品牌管理：列表、筛选、分页、新建、编辑、Logo、启停、删除
-- 规格管理：规格组 / 规格值只读
+- 规格管理：规格组 / 规格值增删改
 - 顶栏面包屑、明暗主题、右上角 Toast、统一模态框
 
 还没做：
 
-- 规格组 / 规格值的建组、建值、编辑、删除
 - 类目参数 / 参数选项页面（后端接口已就绪）
-- 删除商户（后端没有 DELETE 接口）
-- 商户 / 店铺 Logo 或头像展示（后端 DTO 还没暴露图片字段）
-- 运营账号、角色、审计查询页面
+- 商户详情 / 单账号冻结 / 解冻页面（后端已就绪，见 §11）
+- 店铺列表 / 详情 Logo、简介展示（后端已暴露 `logo_url` / `description`）
+- 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史（后端已就绪）
+- 运营角色组、运营账号、审计查询页面（后端已就绪）
 - 仪表盘 / 经营数据
 
 ## 1. 它是什么，不是什么
@@ -180,7 +180,8 @@ components/account/     账号摘要、基本资料、安全设置
 - `permissions` 可能是 `["*"]`，判断时先走通配。
 - 后端实际权限是细粒度的（如 `category.view` / `category.edit` / `shop.freeze`）。
 - 侧栏入口统一用查看权限：`merchant.view` / `category.view` / `brand.view` / `spec.view` / `attribute.view`。
-- 具体动作按钮还要按各自的 create / edit / delete 等权限隐藏；这一步还没全部补齐。
+- 新增入口权限：`product.view` / `operator.role.manage` / `operator.account.manage` / `audit.view`。
+- 具体动作按钮还要按各自的 create / edit / delete / freeze 等权限隐藏；这一步还没全部补齐。
 
 ## 6. 后端契约
 
@@ -223,13 +224,31 @@ type Api<T> = {
 | GET | `/operator/merchants/unactivated` | 待激活商户 |
 | POST | `/operator/merchants/{id}/resend-invite` | 重发邀请 |
 | GET | `/operator/merchants` | 商户账号列表，分页 / 状态 |
-| GET | `/operator/shops/{id}` | 店铺详情 |
+| GET | `/operator/merchants/{id}` | 商户详情（★ 新增：含店铺 logo / 简介） |
+| POST | `/operator/merchants/{id}/freeze` | ★ 冻结单个商户账号 |
+| POST | `/operator/merchants/{id}/unfreeze` | ★ 解冻单个商户账号 |
+| GET | `/operator/shops` | ★ 店铺列表（新增 `logo_url` / `description`） |
+| GET | `/operator/shops/{id}` | 店铺详情（★ 同上） |
 | POST | `/operator/shops/{id}/freeze` | 冻结店铺 |
 | POST | `/operator/shops/{id}/unfreeze` | 解冻店铺 |
 | GET / POST / PATCH / DELETE | `/operator/categories...` | 类目 CRUD、移动、启停 |
 | GET / POST / PATCH / DELETE | `/operator/brands...` | 品牌 CRUD、启停、Logo |
-| GET / POST / PATCH / DELETE | `/operator/spec-groups...` | 规格组 / 规格值（前端未接） |
+| GET / POST / PATCH / DELETE | `/operator/spec-groups...` | 规格组 / 规格值（已接入） |
 | GET / POST / PATCH / DELETE | `/operator/attributes...` | 类目参数 / 选项（前端未接） |
+| GET | `/operator/permissions` | ★ 运营端权限目录，角色组界面用 |
+| GET / POST | `/operator/roles` | ★ 角色组列表 / 建组 |
+| PATCH / DELETE | `/operator/roles/{id}` | ★ 改名 / 改权限 / 删组 |
+| GET / POST | `/operator/operators` | ★ 运营账号列表 / 直接建号 |
+| PATCH | `/operator/operators/{id}` | ★ 换角色组 |
+| POST | `/operator/operators/{id}/disable` | ★ 停用运营账号 |
+| POST | `/operator/operators/{id}/enable` | ★ 启用运营账号 |
+| POST | `/operator/operators/{id}/reset-password` | ★ 重置为临时密码 |
+| GET | `/operator/audit-logs` | ★ 审计查询，`action` / 分页 |
+| GET | `/operator/products` | ★ 全平台商品列表 |
+| GET | `/operator/products/{id}` | ★ 运营商品详情 |
+| POST | `/operator/products/{id}/force-off-shelf` | ★ 强制下架，body `{reason}` |
+| POST | `/operator/products/{id}/allow-publish` | ★ 解除强制下架 |
+| GET | `/operator/products/{id}/moderation-logs` | ★ 商品监管历史 |
 
 前端路径统一加 `/api` 前缀；Caddy 的 `handle_path` 会剥掉。
 例如 `/api/operator/auth/me` → gateway `/operator/auth/me`。
@@ -245,6 +264,7 @@ type OperatorMe = {
   permissions: string[];
   nickname?: string | null;
   avatar_url?: string | null;
+  must_change_password: boolean;
 };
 
 type MerchantApplication = {
@@ -278,6 +298,82 @@ type ShopDetail = {
   owner_email: string;
   merchant_count: number;
 };
+
+// 2026-12-06 新增
+type MerchantDetail = {
+  id: string;
+  username: string;
+  email: string;
+  nickname: string;
+  avatar_url: string;
+  role_id: string;
+  role_code: string;
+  role_name: string;
+  status: "active" | "frozen";
+  shop_id: string;
+  shop_name: string;
+  shop_logo_url: string;
+  shop_description: string;
+  must_change_password: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type OperatorRole = {
+  id: string;
+  code: string;
+  name: string;
+  is_protected: boolean;
+  permissions: string[];
+  created_at: string;
+  updated_at: string;
+};
+
+type OperatorAccount = {
+  id: string;
+  username: string;
+  email: string;
+  role_id: string;
+  role_code: string;
+  role_name: string;
+  status: "active" | "disabled" | "pending";
+  must_change_password: boolean;
+  avatar_url: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type AuditLog = {
+  id: string;
+  scope: "operator" | "merchant";
+  shop_id: string;
+  actor_id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  detail: Record<string, unknown>; // 已经是 JSON 对象
+  ip: string;
+  user_agent: string;
+  created_at: string;
+};
+
+type OperatorProduct = {
+  id: string;
+  shop_id: string;
+  shop_name: string;
+  shop_logo_url: string;
+  name: string;
+  subtitle: string;
+  status: "draft" | "on_sale" | "off_shelf";
+  archived: boolean;
+  forced_off_shelf: boolean;
+  cover_image_url: string;
+  min_price_cents: number;
+  max_price_cents: number;
+  sku_count: number;
+  created_at: string;
+  updated_at: string;
+};
 ```
 
 类目、品牌、规格、参数类型见 `src/api/types.ts`；字段有冲突时以 runeshop 为准。
@@ -294,6 +390,7 @@ type ShopDetail = {
 | 1005 | 没有权限 | 隐藏入口 / 按钮；提示无权限 |
 | 1006 | 状态已变更 / 对象已被占用 | 刷新对应数据 |
 | 1007 | 尝试次数过多 | 提示稍后再试 |
+| 1008 | 需要改初始密码 | 跳改密页；只允许 /me、改密、登出 |
 | 5000 | 服务不可用 / 内部错误 | 通用错误 + 重试入口 |
 
 ## 7. 请求与认证
@@ -318,19 +415,20 @@ type ShopDetail = {
 7. **nsh-icon 版本要 pin 0.2.2**；0.2.3 会带两个 nsh-core。
 8. **`ContentDialog` 居中靠 `m-auto + translate`**；修改动画不要再加缩放或位移，退场由 `closing` 控制。
 9. **模态打开时侧栏不可操作**；测试要先关详情再导航，这是模态的正常行为。
-10. **商户 / 店铺的图片字段没暴露**：模型有 `logo_key` / `avatar_key`，但 gateway DTO 没有 `logo_url` / `avatar_url`；前端先用首字方块。
-11. **没有删除商户接口**：只有店铺冻结 / 解冻；删除账号会涉及订单、店铺、审计，先不做。
+10. **图片字段已暴露，页面还没接**：`shops` 有 `logo_url` / `description`，`merchants` 有 `avatar_url` / `shop_logo_url`；空白时用首字方块兜底。
+11. **没有删除商户接口**：只有账号冻结 / 解冻和店铺冻结 / 解冻；删除账号会涉及订单、店铺、审计，先不做。
 12. **动作按钮权限还没全部隐藏**：侧栏入口已经改用 `*.view`；类目 / 品牌的创建、编辑、删除按钮仍主要靠服务端拦截，接角色前要补齐。
 13. **开发端口**：nsh `8790`、Caddy `5173`、gateway `8080`、identity `50051`；页面看 `5173`，接口经 `/api`。
 14. **网关重编译时页面会 502**：identity / gateway 的 cargo-watch 重启期间，`/api` 会短暂不可用；看 `/tmp/opencode/dev.log` 里的「网关已启动」。
 
 ## 9. 下一步
 
-1. 补齐类目 / 品牌动作按钮的细粒度权限隐藏。
-2. 规格组 / 规格值 CRUD：建组、建值、编辑、删除；删除被 SKU 使用的数据会返回 `1006`。
-3. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
-4. 等后端补 `logo_url` / `avatar_url` 和删除接口，再做商户图片 / 删除。
-5. 更新 `runeshop/AGENTS.md` 里过时的 operator 口径。
+1. 商户详情页 + 单账号冻结 / 解冻；商户列表补店铺 logo、角色名。
+2. 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史。
+3. 运营角色组、运营账号、审计查询页面（后端已就绪）。
+4. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
+5. 处理 `must_change_password` / `1008`：直接建号后第一次登录先跳改密页。
+6. 更新 `runeshop/AGENTS.md` 里过时的 operator 口径。
 
 ## 10. 验收清单
 
@@ -344,3 +442,31 @@ type ShopDetail = {
 - [ ] 审核通过 / 拒绝、店铺冻结 / 解冻都有成功提示和失败提示
 - [ ] 未登录访问 `/me` 返回 `1002`，页面回登录页
 - [ ] 全程 `localhost:5173`，gateway 不需要 CORS
+
+## 11. 2026-12-06 后端新增（待前端接）
+
+### 权限码
+
+运营端权限目录现在 43 条，角色组界面用 `GET /operator/permissions` 拉取。
+
+本次新增：
+
+```
+merchant.freeze / merchant.unfreeze
+product.view / product.force_off_shelf / product.allow_publish
+operator.role.manage / operator.account.manage / audit.view
+```
+
+### 关键行为
+
+- `/operator/auth/me` 多返回 `must_change_password`
+- 初始密码未改时，业务接口返回 `1008`，不是 `1005`
+- 商户冻结只影响一个账号，不影响整店和员工
+- 商品强制下架后，商家不能直接重新上架；运营解除后商家再自己上架
+- 审计 `detail` 已经是 JSON 对象，不要二次 `JSON.parse`
+- 角色组 / 运营账号的 `permissions` 是字符串数组；`super_admin` 返回 `["*"]`
+- 受保护角色不能改 / 删；组里有账号时不能删
+
+### 接口清单
+
+见 §6.2 中标 ★ 的行；完整字段和错误码以 `../runeshop/AGENTS.md` §7 为准。
