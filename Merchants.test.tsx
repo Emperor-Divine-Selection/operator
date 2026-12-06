@@ -132,8 +132,8 @@ test("lists merchants and filters by status", async () => {
   expect(app.texts()).toContain("店小二");
   expect(app.texts()).toContain("正常");
   expect(app.texts()).toContain("冻结");
-  expect(app.texts()).toContain(owner.id);
-  expect(app.texts()).toContain(owner.shop_id);
+  expect(app.texts()).not.toContain(owner.id);
+  expect(app.texts()).not.toContain(owner.shop_id);
 
   await app.press("id:merchant-tab-frozen");
   await app.waitFor("text:barista");

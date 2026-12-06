@@ -24,7 +24,7 @@ export function CategoryTreeTable(props: {
         class="flex-1"
         data={props.rows}
         columns={COLUMNS}
-        rowHeight={56}
+        rowHeight={48}
         headerHeight={40}
         fontSize={13}
         selection={null}
@@ -53,17 +53,12 @@ export function CategoryTreeTable(props: {
 
           if (cell.key === "name") {
             return (
-              <View
-                class="gap-0.5"
+              <Text
+                class="text-sm text-foreground"
                 style={{ paddingLeft: category.depth * 18 }}
               >
-                <Text class="text-sm text-foreground">
-                  {category.name}
-                </Text>
-                <Text class="font-mono text-[10px] text-muted-foreground">
-                  {category.id}
-                </Text>
-              </View>
+                {category.name}
+              </Text>
             );
           }
 

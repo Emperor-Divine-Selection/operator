@@ -45,7 +45,7 @@ const STATUS_TABS: { value: BrandStatusFilter; label: string }[] = [
 ];
 
 const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "品牌", widthClass: "flex-[2]", lines: 2 },
+  { label: "品牌", widthClass: "flex-[2]" },
   { label: "状态", widthClass: "w-20", kind: "badge" },
   { label: "排序", widthClass: "w-16" },
   { label: "商品", widthClass: "w-16" },

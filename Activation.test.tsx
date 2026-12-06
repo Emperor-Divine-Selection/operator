@@ -74,6 +74,7 @@ test("resends an activation invite", async () => {
   await app.waitFor("text:入驻审核");
   await app.press("text:待激活商户");
   await app.waitFor("text:云端书房");
+  expect(app.texts()).not.toContain(merchant.id);
 
   await app.press("id:resend-01a22148-ac24-72cf-baf0-c1c39b52668b");
   await app.waitFor("text:确认重发");

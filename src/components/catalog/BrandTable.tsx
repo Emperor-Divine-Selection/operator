@@ -24,7 +24,7 @@ export function BrandTable(props: {
         class="flex-1"
         data={props.rows}
         columns={COLUMNS}
-        rowHeight={56}
+        rowHeight={48}
         headerHeight={40}
         fontSize={13}
         selection={null}
@@ -55,14 +55,9 @@ export function BrandTable(props: {
             return (
               <View class="flex-row items-center gap-3">
                 <BrandLogo name={brand.name} url={brand.logo_url} />
-                <View class="gap-0.5">
-                  <Text class="text-sm text-foreground">
-                    {brand.name}
-                  </Text>
-                  <Text class="font-mono text-[10px] text-muted-foreground">
-                    {brand.id}
-                  </Text>
-                </View>
+                <Text class="text-sm text-foreground">
+                  {brand.name}
+                </Text>
               </View>
             );
           }

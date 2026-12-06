@@ -26,7 +26,7 @@ const STATUS_TABS: { value: CategoryStatusFilter; label: string }[] = [
 ];
 
 const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "类目", widthClass: "flex-[2]", lines: 2 },
+  { label: "类目", widthClass: "flex-[2]" },
   { label: "状态", widthClass: "w-20", kind: "badge" },
   { label: "排序", widthClass: "w-16" },
   { label: "子类目", widthClass: "w-20" },

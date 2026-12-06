@@ -50,7 +50,7 @@ const COLUMNS: DataTableColumn[] = [
 ];
 
 const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "店铺", widthClass: "flex-[2]", lines: 2 },
+  { label: "店铺", widthClass: "flex-[2]" },
   { label: "账号", widthClass: "w-32" },
   { label: "邮箱", widthClass: "flex-[2]" },
   { label: "提交时间", widthClass: "w-40" },
@@ -312,7 +312,7 @@ export function Applications(props: {
               class="flex-1"
               data={data.items}
               columns={COLUMNS}
-              rowHeight={56}
+              rowHeight={48}
               headerHeight={40}
               fontSize={13}
               selection={null}
@@ -341,14 +341,9 @@ export function Applications(props: {
 
                 if (cell.key === "shop_name") {
                   return (
-                    <View class="gap-0.5">
-                      <Text class="text-sm text-foreground">
-                        {application.shop_name}
-                      </Text>
-                      <Text class="font-mono text-[10px] text-muted-foreground">
-                        {application.id}
-                      </Text>
-                    </View>
+                    <Text class="text-sm text-foreground">
+                      {application.shop_name}
+                    </Text>
                   );
                 }
 

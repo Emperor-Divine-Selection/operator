@@ -204,6 +204,7 @@ test("lists brands and edits one", async () => {
   expect(app.texts()).toContain("旧日纸品");
   expect(app.texts()).toContain("启用");
   expect(app.texts()).toContain("停用");
+  expect(app.texts()).not.toContain(initial[0].id);
 
   await app.press("text:星云文创");
   await app.waitFor("text:品牌信息");

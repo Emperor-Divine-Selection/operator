@@ -151,6 +151,7 @@ test("changes the page size and resets to the first page", async () => {
   });
 
   await app.waitFor("text:待审店铺A");
+  expect(app.texts()).not.toContain(pendingPage1[0].id);
   expect(app.texts()).toContain("共 45 条 · 第 1 / 3 页");
 
   await app.press("id:applications-page-size");

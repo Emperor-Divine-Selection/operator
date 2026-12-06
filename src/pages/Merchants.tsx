@@ -40,17 +40,17 @@ const STATUS_TABS: { value: MerchantStatusFilter; label: string }[] = [
 ];
 
 const COLUMNS: DataTableColumn[] = [
-  { key: "shop_name", title: "店铺", width: 280, grow: 1 },
-  { key: "username", title: "商户账号", width: 280 },
-  { key: "email", title: "邮箱", width: 220, grow: 1 },
-  { key: "role", title: "角色", width: 100 },
-  { key: "status", title: "状态", width: 100 },
+  { key: "shop_name", title: "店铺", width: 220, grow: 1 },
+  { key: "username", title: "商户账号", width: 200 },
+  { key: "email", title: "邮箱", width: 240, grow: 1 },
+  { key: "role", title: "角色", width: 90 },
+  { key: "status", title: "状态", width: 90 },
   { key: "created_at", title: "创建时间", width: 180 },
 ];
 
 const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "店铺", widthClass: "flex-[2]", lines: 2 },
-  { label: "商户账号", widthClass: "w-40", lines: 2 },
+  { label: "店铺", widthClass: "flex-[2]" },
+  { label: "商户账号", widthClass: "w-40" },
   { label: "邮箱", widthClass: "flex-[2]" },
   { label: "角色", widthClass: "w-20" },
   { label: "状态", widthClass: "w-20", kind: "badge" },
@@ -208,7 +208,7 @@ export function Merchants() {
               class="flex-1"
               data={data.items}
               columns={COLUMNS}
-              rowHeight={56}
+              rowHeight={48}
               headerHeight={40}
               fontSize={13}
               selection={null}
@@ -238,27 +238,17 @@ export function Merchants() {
 
                 if (cell.key === "shop_name") {
                   return (
-                    <View class="gap-0.5">
-                      <Text class="text-sm text-foreground">
-                        {merchant.shop_name}
-                      </Text>
-                      <Text class="font-mono text-[10px] text-muted-foreground">
-                        {merchant.shop_id}
-                      </Text>
-                    </View>
+                    <Text class="text-sm text-foreground">
+                      {merchant.shop_name}
+                    </Text>
                   );
                 }
 
                 if (cell.key === "username") {
                   return (
-                    <View class="gap-0.5">
-                      <Text class="text-sm text-foreground">
-                        {merchant.username}
-                      </Text>
-                      <Text class="font-mono text-[10px] text-muted-foreground">
-                        {merchant.id}
-                      </Text>
-                    </View>
+                    <Text class="text-sm text-foreground">
+                      {merchant.username}
+                    </Text>
                   );
                 }
 

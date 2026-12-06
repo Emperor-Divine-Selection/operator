@@ -191,6 +191,7 @@ test("lists the category tree and creates a child", async () => {
   expect(app.texts()).toContain("文具");
   expect(app.texts()).toContain("启用");
   expect(app.texts()).toContain("停用");
+  expect(app.texts()).not.toContain(initial[0].id);
 
   await app.press("text:小说");
   await app.waitFor("text:类目信息");
