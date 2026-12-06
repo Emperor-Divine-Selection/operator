@@ -9,21 +9,26 @@ import {
 import {
   Button,
   DataTable,
-  Tab,
-  Tabs,
   type DataTableColumn,
 } from "nsh/base";
 
 import { ApiError } from "../api/client";
 import { listMerchants } from "../api/merchants";
 import type {
-  MerchantAccount,
   MerchantRole,
   MerchantStatusFilter,
 } from "../api/types";
 import { LifecycleBadge } from "../components/LifecycleBadge";
 import { TablePagination } from "../components/TablePagination";
+import { FilterTabs } from "../components/list/FilterTabs";
+import { ListEmpty } from "../components/list/ListEmpty";
+import { ListError } from "../components/list/ListError";
+import {
+  TableSkeleton,
+  type SkeletonColumn,
+} from "../components/list/TableSkeleton";
 import { auth } from "../stores/auth";
+import { apiErrorMessage } from "../utils/api-error";
 import { formatDateTime } from "../utils/format";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -43,6 +48,15 @@ const COLUMNS: DataTableColumn[] = [
   { key: "created_at", title: "创建时间", width: 180 },
 ];
 
+const SKELETON_COLUMNS: SkeletonColumn[] = [
+  { label: "店铺", widthClass: "flex-[2]", lines: 2 },
+  { label: "商户账号", widthClass: "w-40", lines: 2 },
+  { label: "邮箱", widthClass: "flex-[2]" },
+  { label: "角色", widthClass: "w-20" },
+  { label: "状态", widthClass: "w-20", kind: "badge" },
+  { label: "创建时间", widthClass: "w-40" },
+];
+
 function roleText(role: MerchantRole): string {
   if (role === "owner") {
     return "店主";
@@ -51,103 +65,6 @@ function roleText(role: MerchantRole): string {
     return "店小二";
   }
   return role;
-}
-
-function ErrorState(props: { error: unknown; onRetry: () => void }) {
-  let message = "加载失败，请稍后重试";
-
-  if (props.error instanceof ApiError) {
-    if (props.error.code === 1005) {
-      message = "没有查看商户列表的权限";
-    } else if (props.error.code === 1002) {
-      message = "登录已失效，正在返回登录页";
-    } else if (props.error.message) {
-      message = props.error.message;
-    }
-  }
-
-  return (
-    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
-      <Text class="text-sm text-destructive">{message}</Text>
-      <Button
-        onPress={props.onRetry}
-        class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
-      >
-        <Text class="text-xs text-muted-foreground">重试</Text>
-      </Button>
-    </View>
-  );
-}
-
-function TableSkeleton() {
-  return (
-    <View class="overflow-hidden rounded-xl border border-border bg-card">
-      <View class="flex-row items-center gap-3 border-b border-border bg-muted/20 px-4 py-3">
-        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          店铺
-        </Text>
-        <Text class="w-40 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          商户账号
-        </Text>
-        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          邮箱
-        </Text>
-        <Text class="w-20 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          角色
-        </Text>
-        <Text class="w-20 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          状态
-        </Text>
-        <Text class="w-40 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          创建时间
-        </Text>
-      </View>
-
-      <Each of={[1, 2, 3, 4, 5, 6]} key={(row) => row}>
-        {(row) => (
-          <View class="flex-row items-center gap-3 border-b border-border px-4 py-4">
-            <View class="flex-[2] gap-2">
-              <View class="h-3 w-28 rounded bg-muted" />
-              <View class="h-2 w-44 rounded bg-muted/70" />
-            </View>
-            <View class="w-40 gap-2">
-              <View class="h-3 w-24 rounded bg-muted" />
-              <View class="h-2 w-36 rounded bg-muted/70" />
-            </View>
-            <View class="flex-[2]">
-              <View class="h-3 w-40 rounded bg-muted" />
-            </View>
-            <View class="w-20">
-              <View class="h-3 w-12 rounded bg-muted" />
-            </View>
-            <View class="w-20">
-              <View class="h-5 w-14 rounded-full bg-muted" />
-            </View>
-            <View class="w-40">
-              <View class="h-3 w-28 rounded bg-muted" />
-            </View>
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
-
-function EmptyState(props: { onRefresh: () => void }) {
-  return (
-    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
-      <Text class="text-sm font-medium text-foreground">暂无商户</Text>
-      <Text class="text-xs text-muted-foreground">
-        审批通过并激活的商户账号会出现在这里
-      </Text>
-      <Button
-        onPress={props.onRefresh}
-        class="mt-2 rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
-      >
-        <Text class="text-xs text-muted-foreground">刷新</Text>
-      </Button>
-    </View>
-  );
 }
 
 export function Merchants() {
@@ -241,46 +158,48 @@ export function Merchants() {
         </View>
       </View>
 
-      <Tabs
-        class="relative flex-row gap-1 border-b border-border"
-        indicatorClass="bottom-0 h-[2px] bg-primary"
+      <FilterTabs
+        tabs={() => STATUS_TABS}
+        value={() => status()}
+        onChange={selectStatus}
+        testIDPrefix="merchant-tab"
         accessibilityLabel="商户状态筛选"
-      >
-        <Each of={STATUS_TABS} key={(tab) => tab.value}>
-          {(tab) => (
-            <Tab
-              testID={`merchant-tab-${tab().value || "all"}`}
-              selected={status() === tab().value}
-              onPress={() => selectStatus(tab().value)}
-              class="px-3 py-3"
-            >
-              <Text
-                class={
-                  status() === tab().value
-                    ? "text-sm font-medium text-foreground"
-                    : "text-sm text-muted-foreground hover:text-foreground"
-                }
-              >
-                {tab().label}
-              </Text>
-            </Tab>
-          )}
-        </Each>
-      </Tabs>
+      />
 
       {() => {
         if (initialLoading()) {
-          return <TableSkeleton />;
+          return <TableSkeleton columns={SKELETON_COLUMNS} />;
         }
 
         const failure = merchants.error();
         if (failure != null) {
-          return <ErrorState error={failure} onRetry={refresh} />;
+          return (
+            <ListError
+              message={apiErrorMessage(
+                failure,
+                "加载失败，请稍后重试",
+                { 1005: "没有查看商户列表的权限" },
+              )}
+              onRetry={refresh}
+            />
+          );
         }
 
         const data = merchants();
         if (!data || data.items.length === 0) {
-          return <EmptyState onRefresh={refresh} />;
+          return (
+            <ListEmpty
+              title="暂无商户"
+              description="审批通过并激活的商户账号会出现在这里"
+            >
+              <Button
+                onPress={refresh}
+                class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
+              >
+                <Text class="text-xs text-muted-foreground">刷新</Text>
+              </Button>
+            </ListEmpty>
+          );
         }
 
         return (

@@ -13,8 +13,15 @@ import {
 import type { UnactivatedMerchant } from "../api/types";
 import { ContentDialog } from "../components/ContentDialog";
 import { TablePagination } from "../components/TablePagination";
+import { ListEmpty } from "../components/list/ListEmpty";
+import { ListError } from "../components/list/ListError";
+import {
+  TableSkeleton,
+  type SkeletonColumn,
+} from "../components/list/TableSkeleton";
 import { auth } from "../stores/auth";
 import { toast } from "../stores/toast";
+import { apiErrorMessage } from "../utils/api-error";
 import { formatDateTime } from "../utils/format";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -27,97 +34,13 @@ const COLUMNS: DataTableColumn[] = [
   { key: "action", title: "操作", width: 120, selectable: false },
 ];
 
-function ErrorState(props: { error: unknown; onRetry: () => void }) {
-  let message = "加载失败，请稍后重试";
-
-  if (props.error instanceof ApiError) {
-    if (props.error.code === 1005) {
-      message = "没有查看待激活商户的权限";
-    } else if (props.error.code === 1002) {
-      message = "登录已失效，正在返回登录页";
-    } else if (props.error.message) {
-      message = props.error.message;
-    }
-  }
-
-  return (
-    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
-      <Text class="text-sm text-destructive">{message}</Text>
-      <Button
-        onPress={props.onRetry}
-        class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
-      >
-        <Text class="text-xs text-muted-foreground">重试</Text>
-      </Button>
-    </View>
-  );
-}
-
-function TableSkeleton() {
-  return (
-    <View class="overflow-hidden rounded-xl border border-border bg-card">
-      <View class="flex-row items-center gap-3 border-b border-border bg-muted/20 px-4 py-3">
-        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          店铺
-        </Text>
-        <Text class="w-32 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          账号
-        </Text>
-        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          邮箱
-        </Text>
-        <Text class="w-40 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          通过时间
-        </Text>
-        <Text class="w-28 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          操作
-        </Text>
-      </View>
-
-      <Each of={[1, 2, 3, 4, 5, 6]} key={(row) => row}>
-        {(row) => (
-          <View class="flex-row items-center gap-3 border-b border-border px-4 py-4">
-            <View class="flex-[2] gap-2">
-              <View class="h-3 w-28 rounded bg-muted" />
-              <View class="h-2 w-44 rounded bg-muted/70" />
-            </View>
-            <View class="w-32">
-              <View class="h-3 w-20 rounded bg-muted" />
-            </View>
-            <View class="flex-[2]">
-              <View class="h-3 w-40 rounded bg-muted" />
-            </View>
-            <View class="w-40">
-              <View class="h-3 w-28 rounded bg-muted" />
-            </View>
-            <View class="w-28">
-              <View class="h-7 w-20 rounded-md bg-muted" />
-            </View>
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
-
-function EmptyState(props: { onRefresh: () => void }) {
-  return (
-    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
-      <Text class="text-sm font-medium text-foreground">
-        暂无待激活商户
-      </Text>
-      <Text class="text-xs text-muted-foreground">
-        通过审核且还没设置密码的商户会出现在这里
-      </Text>
-      <Button
-        onPress={props.onRefresh}
-        class="mt-2 rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
-      >
-        <Text class="text-xs text-muted-foreground">刷新</Text>
-      </Button>
-    </View>
-  );
-}
+const SKELETON_COLUMNS: SkeletonColumn[] = [
+  { label: "店铺", widthClass: "flex-[2]", lines: 2 },
+  { label: "账号", widthClass: "w-32" },
+  { label: "邮箱", widthClass: "flex-[2]" },
+  { label: "通过时间", widthClass: "w-40" },
+  { label: "操作", widthClass: "w-28", kind: "button" },
+];
 
 export function Activation() {
   const page = signal(1);
@@ -258,17 +181,38 @@ export function Activation() {
 
       {() => {
         if (initialLoading()) {
-          return <TableSkeleton />;
+          return <TableSkeleton columns={SKELETON_COLUMNS} />;
         }
 
         const failure = merchants.error();
         if (failure != null) {
-          return <ErrorState error={failure} onRetry={refresh} />;
+          return (
+            <ListError
+              message={apiErrorMessage(
+                failure,
+                "加载失败，请稍后重试",
+                { 1005: "没有查看待激活商户的权限" },
+              )}
+              onRetry={refresh}
+            />
+          );
         }
 
         const data = merchants();
         if (!data || data.items.length === 0) {
-          return <EmptyState onRefresh={refresh} />;
+          return (
+            <ListEmpty
+              title="暂无待激活商户"
+              description="通过审核且还没设置密码的商户会出现在这里"
+            >
+              <Button
+                onPress={refresh}
+                class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
+              >
+                <Text class="text-xs text-muted-foreground">刷新</Text>
+              </Button>
+            </ListEmpty>
+          );
         }
 
         return (

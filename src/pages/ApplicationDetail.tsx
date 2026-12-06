@@ -1,4 +1,4 @@
-import { effect, resource, Scroll, signal, Text, type JSX, View } from "nsh";
+import { effect, resource, Scroll, signal, Text, View } from "nsh";
 import { Button, Input, Tooltip } from "nsh/base";
 import { Icon } from "nsh-icon";
 import { X } from "nsh-icon-tabler";
@@ -11,85 +11,15 @@ import {
 } from "../api/merchant-applications";
 import type { MerchantApplication } from "../api/types";
 import { ContentDialog } from "../components/ContentDialog";
+import { Section } from "../components/Section";
 import { StatusBadge, statusLabel } from "../components/StatusBadge";
+import { DefinitionRow } from "../components/forms/FormBits";
 import { auth } from "../stores/auth";
 import { toast } from "../stores/toast";
+import { apiErrorMessage } from "../utils/api-error";
 import { formatDateTime } from "../utils/format";
 
 type ReviewAction = "approve" | "reject";
-
-function Section(props: { title: string; children?: JSX.Element }) {
-  return (
-    <View class="gap-3">
-      <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        {props.title}
-      </Text>
-      <View class="gap-3 rounded-lg border border-border bg-background/40 p-4">
-        {props.children}
-      </View>
-    </View>
-  );
-}
-
-function DetailRow(props: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
-  return (
-    <View class="flex-row items-start gap-4">
-      <Text class="w-20 shrink-0 text-xs text-muted-foreground">
-        {props.label}
-      </Text>
-      <Text
-        class={
-          props.mono
-            ? "flex-1 font-mono text-xs text-foreground"
-            : "flex-1 text-sm text-foreground"
-        }
-      >
-        {props.value || "—"}
-      </Text>
-    </View>
-  );
-}
-
-function reviewErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === 1004) {
-      return "店铺名 / 用户名 / 邮箱已被占用";
-    }
-    if (error.code === 1003) {
-      return "拒绝原因不能为空";
-    }
-    if (error.code === 1006) {
-      return "该申请已被处理";
-    }
-    if (error.code === 1002) {
-      return "登录已失效，正在返回登录页";
-    }
-    return error.message || "操作失败，请稍后重试";
-  }
-
-  return "操作失败，请稍后重试";
-}
-
-function detailErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === 1005) {
-      return "没有查看申请详情的权限";
-    }
-    if (error.code === 1006) {
-      return "申请不存在或已被删除";
-    }
-    if (error.code === 1002) {
-      return "登录已失效，正在返回登录页";
-    }
-    return error.message || "详情加载失败";
-  }
-
-  return "详情加载失败";
-}
 
 export function ApplicationDetail(props: {
   application: MerchantApplication;
@@ -166,7 +96,13 @@ export function ApplicationDetail(props: {
       reviewing.set(null);
       props.onReviewed();
     } catch (failure) {
-      error.set(reviewErrorMessage(failure));
+      error.set(
+        apiErrorMessage(failure, "操作失败，请稍后重试", {
+          1004: "店铺名 / 用户名 / 邮箱已被占用",
+          1003: "拒绝原因不能为空",
+          1006: "该申请已被处理",
+        }),
+      );
 
       if (failure instanceof ApiError && failure.code === 1006) {
         toast.info("该申请已被处理");
@@ -240,7 +176,10 @@ export function ApplicationDetail(props: {
           return (
             <View class="flex-row items-center justify-between gap-3 border-b border-destructive/20 bg-destructive/10 px-5 py-2.5">
               <Text class="flex-1 text-xs text-destructive">
-                {detailErrorMessage(failure)}
+                {apiErrorMessage(failure, "详情加载失败", {
+                  1005: "没有查看申请详情的权限",
+                  1006: "申请不存在或已被删除",
+                })}
               </Text>
               <Button
                 onPress={() => detail.refetch()}
@@ -255,17 +194,17 @@ export function ApplicationDetail(props: {
         <Scroll class="flex-1">
           <View class="gap-5 p-5">
             <Section title="申请信息">
-              <DetailRow
+              <DefinitionRow
                 label="店铺名"
                 value={application().shop_name}
               />
-              <DetailRow
+              <DefinitionRow
                 label="用户名"
                 value={application().username}
                 mono
               />
-              <DetailRow label="邮箱" value={application().email} />
-              <DetailRow
+              <DefinitionRow label="邮箱" value={application().email} />
+              <DefinitionRow
                 label="提交时间"
                 value={formatDateTime(application().created_at)}
                 mono
@@ -273,16 +212,16 @@ export function ApplicationDetail(props: {
             </Section>
 
             <Section title="审核记录">
-              <DetailRow
+              <DefinitionRow
                 label="审核结果"
                 value={statusLabel(application().status)}
               />
-              <DetailRow
+              <DefinitionRow
                 label="审核时间"
                 value={formatDateTime(application().reviewed_at)}
                 mono
               />
-              <DetailRow
+              <DefinitionRow
                 label="审核备注"
                 value={application().review_note}
               />

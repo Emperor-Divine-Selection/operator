@@ -9,8 +9,6 @@ import {
 import {
   Button,
   DataTable,
-  Tab,
-  Tabs,
   type DataTableColumn,
 } from "nsh/base";
 
@@ -21,8 +19,17 @@ import type {
   MerchantApplication,
 } from "../api/types";
 import { StatusBadge } from "../components/StatusBadge";
+import { StatTile } from "../components/StatTile";
 import { TablePagination } from "../components/TablePagination";
+import { FilterTabs } from "../components/list/FilterTabs";
+import { ListEmpty } from "../components/list/ListEmpty";
+import { ListError } from "../components/list/ListError";
+import {
+  TableSkeleton,
+  type SkeletonColumn,
+} from "../components/list/TableSkeleton";
 import { formatDateTime } from "../utils/format";
+import { apiErrorMessage } from "../utils/api-error";
 import { auth } from "../stores/auth";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -40,6 +47,14 @@ const COLUMNS: DataTableColumn[] = [
   { key: "email", title: "邮箱", width: 240, grow: 1 },
   { key: "created_at", title: "提交时间", width: 180 },
   { key: "status", title: "状态", width: 100 },
+];
+
+const SKELETON_COLUMNS: SkeletonColumn[] = [
+  { label: "店铺", widthClass: "flex-[2]", lines: 2 },
+  { label: "账号", widthClass: "w-32" },
+  { label: "邮箱", widthClass: "flex-[2]" },
+  { label: "提交时间", widthClass: "w-40" },
+  { label: "状态", widthClass: "w-20", kind: "badge" },
 ];
 
 type ApplicationCounts = {
@@ -68,104 +83,6 @@ function countFor(
   return counts.total;
 }
 
-function ErrorState(props: { error: unknown; onRetry: () => void }) {
-  let message = "加载失败，请稍后重试";
-
-  if (props.error instanceof ApiError) {
-    if (props.error.code === 1005) {
-      message = "没有查看入驻申请的权限";
-    } else if (props.error.code === 1002) {
-      message = "登录已失效，正在返回登录页";
-    } else if (props.error.message) {
-      message = props.error.message;
-    }
-  }
-
-  return (
-    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
-      <Text class="text-sm text-destructive">{message}</Text>
-      <Button
-        onPress={props.onRetry}
-        class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
-      >
-        <Text class="text-xs text-muted-foreground">重试</Text>
-      </Button>
-    </View>
-  );
-}
-
-function StatTile(props: {
-  label: string;
-  value: number | undefined;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <View
-      role="button"
-      accessibilityLabel={`筛选：${props.label}`}
-      onPress={props.onPress}
-      class={
-        props.active
-          ? "flex-1 gap-1 rounded-xl border border-primary/40 bg-primary/5 p-4"
-          : "flex-1 gap-1 rounded-xl border border-border bg-card p-4 hover:bg-muted/30 active:bg-muted/40"
-      }
-    >
-      <Text class="text-[11px] text-muted-foreground">{props.label}</Text>
-      <Text class="text-2xl font-semibold text-foreground">
-        {props.value ?? "—"}
-      </Text>
-    </View>
-  );
-}
-
-function TableSkeleton() {
-  return (
-    <View class="overflow-hidden rounded-xl border border-border bg-card">
-      <View class="flex-row items-center gap-3 border-b border-border bg-muted/20 px-4 py-3">
-        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          店铺
-        </Text>
-        <Text class="w-32 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          账号
-        </Text>
-        <Text class="flex-[2] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          邮箱
-        </Text>
-        <Text class="w-40 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          提交时间
-        </Text>
-        <Text class="w-20 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-          状态
-        </Text>
-      </View>
-
-      <Each of={[1, 2, 3, 4, 5, 6]} key={(row) => row}>
-        {(row) => (
-          <View class="flex-row items-center gap-3 border-b border-border px-4 py-4">
-            <View class="flex-[2] gap-2">
-              <View class="h-3 w-28 rounded bg-muted" />
-              <View class="h-2 w-44 rounded bg-muted/70" />
-            </View>
-            <View class="w-32">
-              <View class="h-3 w-20 rounded bg-muted" />
-            </View>
-            <View class="flex-[2]">
-              <View class="h-3 w-40 rounded bg-muted" />
-            </View>
-            <View class="w-40">
-              <View class="h-3 w-28 rounded bg-muted" />
-            </View>
-            <View class="w-20">
-              <View class="h-5 w-14 rounded-full bg-muted" />
-            </View>
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
-
 function emptyTitle(status: ApplicationStatusFilter): string {
   if (status === "pending") {
     return "暂无待审申请";
@@ -177,39 +94,6 @@ function emptyTitle(status: ApplicationStatusFilter): string {
     return "暂无已拒绝申请";
   }
   return "暂无入驻申请";
-}
-
-function EmptyState(props: {
-  title: string;
-  showAll: boolean;
-  onRefresh: () => void;
-  onShowAll: () => void;
-}) {
-  return (
-    <View class="min-h-[360px] items-center justify-center gap-3 rounded-xl border border-border bg-card p-10">
-      <Text class="text-sm font-medium text-foreground">{props.title}</Text>
-      <Text class="text-xs text-muted-foreground">当前筛选下没有记录</Text>
-
-      <View class="mt-2 flex-row gap-2">
-        <Button
-          onPress={props.onRefresh}
-          class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
-        >
-          <Text class="text-xs text-muted-foreground">刷新</Text>
-        </Button>
-        {props.showAll ? (
-          <Button
-            onPress={props.onShowAll}
-            class="rounded-md bg-primary px-4 py-2 hover:bg-primary/90 active:bg-primary/90"
-          >
-            <Text class="text-xs font-semibold text-primary-foreground">
-              查看全部
-            </Text>
-          </Button>
-        ) : null}
-      </View>
-    </View>
-  );
 }
 
 export function Applications(props: {
@@ -363,62 +247,62 @@ export function Applications(props: {
         />
       </View>
 
-      <Tabs
-        class="relative flex-row gap-1 border-b border-border"
-        indicatorClass="bottom-0 h-[2px] bg-primary"
+      <FilterTabs
+        tabs={() =>
+          STATUS_TABS.map((tab) => ({
+            ...tab,
+            count: countFor(tab.value, counts()),
+          }))
+        }
+        value={() => status()}
+        onChange={selectStatus}
+        testIDPrefix="status-tab"
         accessibilityLabel="申请状态筛选"
-      >
-        <Each of={STATUS_TABS} key={(tab) => tab.value}>
-          {(tab) => (
-            <Tab
-              testID={`status-tab-${tab().value || "all"}`}
-              selected={status() === tab().value}
-              onPress={() => selectStatus(tab().value)}
-              class="px-3 py-3"
-            >
-              <View class="flex-row items-center gap-1.5">
-                <Text
-                  class={
-                    status() === tab().value
-                      ? "text-sm font-medium text-foreground"
-                      : "text-sm text-muted-foreground hover:text-foreground"
-                  }
-                >
-                  {tab().label}
-                </Text>
-                {() => {
-                  const count = countFor(tab().value, counts());
-                  return count === undefined ? null : (
-                    <Text class="text-[11px] text-muted-foreground">
-                      {count}
-                    </Text>
-                  );
-                }}
-              </View>
-            </Tab>
-          )}
-        </Each>
-      </Tabs>
+      />
 
       {() => {
         if (initialLoading()) {
-          return <TableSkeleton />;
+          return <TableSkeleton columns={SKELETON_COLUMNS} />;
         }
 
         const failure = apps.error();
         if (failure != null) {
-          return <ErrorState error={failure} onRetry={refresh} />;
+          return (
+            <ListError
+              message={apiErrorMessage(
+                failure,
+                "加载失败，请稍后重试",
+                { 1005: "没有查看入驻申请的权限" },
+              )}
+              onRetry={refresh}
+            />
+          );
         }
 
         const data = apps();
         if (!data || data.items.length === 0) {
           return (
-            <EmptyState
+            <ListEmpty
               title={emptyTitle(status())}
-              showAll={status() !== ""}
-              onRefresh={refresh}
-              onShowAll={() => selectStatus("")}
-            />
+              description="当前筛选下没有记录"
+            >
+              <Button
+                onPress={refresh}
+                class="rounded-md border border-border px-4 py-2 hover:bg-muted active:bg-muted"
+              >
+                <Text class="text-xs text-muted-foreground">刷新</Text>
+              </Button>
+              {status() !== "" ? (
+                <Button
+                  onPress={() => selectStatus("")}
+                  class="rounded-md bg-primary px-4 py-2 hover:bg-primary/90 active:bg-primary/90"
+                >
+                  <Text class="text-xs font-semibold text-primary-foreground">
+                    查看全部
+                  </Text>
+                </Button>
+              ) : null}
+            </ListEmpty>
           );
         }
 
