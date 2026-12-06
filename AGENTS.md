@@ -3,7 +3,7 @@
 > 这是 operator 仓库的工作说明和局部规格，不是 runeshop 文档的复制品。
 > 后端接口、字段、错误码的最终真相是 `../runeshop/AGENTS.md` 的 §5–§7；
 > 这里记录 operator 自己的实现、页面规则和容易踩的坑。
-> 最后更新：2026-12-06
+> 最后更新：2026-12-07
 
 ## 0. 现在能做什么
 
@@ -18,14 +18,15 @@
 - 类目管理：树形列表、筛选、新建、编辑、移动、启停、删除、详情
 - 品牌管理：列表、筛选、分页、新建、编辑、Logo、启停、删除
 - 规格管理：规格组 / 规格值增删改
+- 商品监管：全平台商品列表（状态 / 归档 / 分页）
 - 顶栏面包屑、明暗主题、右上角 Toast、统一模态框
 
 还没做：
 
 - 类目参数 / 参数选项页面（后端接口已就绪）
 - 店铺列表 / 详情页面（后端已暴露 `logo_url` / `description`）
-- 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史（后端已就绪）
-- 运营角色组、运营账号、审计查询页面（后端已就绪）
+- 商品监管：详情 / 强制下架 / 解除 / 监管历史（后端已就绪）
+- 运营角色组、运营账号、审计查询页面（身份 + 内容两套审计，后端已就绪；支持时间 / 操作者 / 目标过滤）
 - 仪表盘 / 经营数据
 
 ## 1. 它是什么，不是什么
@@ -244,7 +245,7 @@ type Api<T> = {
 | POST | `/operator/operators/{id}/enable` | ★ 启用运营账号 |
 | POST | `/operator/operators/{id}/reset-password` | ★ 重置为临时密码 |
 | GET | `/operator/audit-logs` | ★ 身份 / 权限 / 店铺审计；过滤 `action` / `actor_id` / `shop_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
-| GET | `/operator/catalog-audit-logs` | ★ 内容审计（类目 / 品牌 / 规格 / 参数）；过滤 `action` / `actor_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
+| GET | `/operator/catalog-audit-logs` | ★ 内容审计（类目 / 品牌 / 规格组 / 规格值 / 参数 / 参数选项）；过滤 `action` / `actor_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
 | GET | `/operator/products` | ★ 全平台商品列表 |
 | GET | `/operator/products/{id}` | ★ 运营商品详情 |
 | POST | `/operator/products/{id}/force-off-shelf` | ★ 强制下架，body `{reason}` |
@@ -358,6 +359,18 @@ type AuditLog = {
   created_at: string;
 };
 
+type CatalogAuditLog = {
+  id: string;
+  actor_id: string;
+  action: string;
+  target_type: "category" | "brand" | "spec_group" | "spec_value" | "attribute" | "attribute_option";
+  target_id: string;
+  detail: Record<string, unknown>; // 已经是 JSON 对象
+  ip: string;
+  user_agent: string;
+  created_at: string;
+};
+
 type OperatorProduct = {
   id: string;
   shop_id: string;
@@ -424,7 +437,7 @@ type OperatorProduct = {
 
 ## 9. 下一步
 
-1. 商品监管页面：全平台商品列表 / 详情 / 强制下架 / 解除 / 监管历史。
+1. 商品监管详情：详情、强制下架 / 解除、监管历史。
 2. 运营角色组、运营账号、审计查询页面（后端已就绪）。
 3. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
 4. 店铺列表 / 详情页面（后端已就绪）。
@@ -443,7 +456,7 @@ type OperatorProduct = {
 - [ ] 未登录访问 `/me` 返回 `1002`，页面回登录页
 - [ ] 全程 `localhost:5173`，gateway 不需要 CORS
 
-## 11. 2026-12-06 后端新增（待前端接）
+## 11. 后端最新（2026-12-07）
 
 ### 权限码
 
@@ -466,6 +479,19 @@ operator.role.manage / operator.account.manage / audit.view
 - 审计 `detail` 已经是 JSON 对象，不要二次 `JSON.parse`
 - 角色组 / 运营账号的 `permissions` 是字符串数组；`super_admin` 返回 `["*"]`
 - 受保护角色不能改 / 删；组里有账号时不能删
+
+### 审计（2026-12-07）
+
+- 身份审计 `GET /operator/audit-logs`：`scope = operator`，支持
+  `action` / `actor_id` / `shop_id` / `target_type` / `target_id` / `from` / `to`
+- 内容审计 `GET /operator/catalog-audit-logs`：类目 / 品牌 / 规格组 / 规格值 /
+  参数 / 参数选项；写操作与审计在同一事务
+- 过滤参数都可省略；`from` / `to` 用 RFC3339；
+  非法 UUID / 时间 / `from > to` → `1003`
+- 商品监管历史仍在 `GET /operator/products/{id}/moderation-logs`，暂未并入审计
+
+后端提交：`6d838ed`（身份审计第一批）→ `0afc403`（内容审计 + 类目）→
+`e7d17b4`（字典全量）→ `bcb17c2`（查询过滤）。
 
 ### 接口清单
 
