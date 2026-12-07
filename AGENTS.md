@@ -218,17 +218,17 @@ type Api<T> = {
 | POST | `/operator/auth/avatar` | 上传头像（原始字节） |
 | DELETE | `/operator/auth/avatar` | 删除头像 |
 | POST | `/operator/auth/password` | 改密码，成功后踢所有 session |
-| GET | `/operator/merchant-applications` | 入驻申请列表，分页 |
+| GET | `/operator/merchant-applications?status=&keyword=&page=&page_size=` | 入驻申请列表，分页；`keyword` 匹配店铺名 / 用户名 / 邮箱 |
 | GET | `/operator/merchant-applications/{id}` | 申请详情 |
 | POST | `/operator/merchant-applications/{id}/approve` | 通过 |
 | POST | `/operator/merchant-applications/{id}/reject` | 拒绝，原因必填 |
 | GET | `/operator/merchants/unactivated` | 待激活商户 |
 | POST | `/operator/merchants/{id}/resend-invite` | 重发邀请 |
-| GET | `/operator/merchants` | 商户账号列表，分页 / 状态 |
+| GET | `/operator/merchants?status=&keyword=&role=&page=&page_size=` | 商户账号列表；`keyword` 匹配用户名 / 邮箱 / 昵称 / 店铺名，`role=owner\|staff` |
 | GET | `/operator/merchants/{id}` | 商户详情（★ 新增：含店铺 logo / 简介） |
 | POST | `/operator/merchants/{id}/freeze` | ★ 冻结单个商户账号 |
 | POST | `/operator/merchants/{id}/unfreeze` | ★ 解冻单个商户账号 |
-| GET | `/operator/shops` | ★ 店铺列表（新增 `logo_url` / `description`） |
+| GET | `/operator/shops?status=&keyword=&page=&page_size=` | ★ 店铺列表（`logo_url` / `description`）；`keyword` 匹配店名 / 简介 |
 | GET | `/operator/shops/{id}` | 店铺详情（★ 同上） |
 | POST | `/operator/shops/{id}/freeze` | 冻结店铺 |
 | POST | `/operator/shops/{id}/unfreeze` | 解冻店铺 |
@@ -246,7 +246,7 @@ type Api<T> = {
 | POST | `/operator/operators/{id}/reset-password` | ★ 重置为临时密码 |
 | GET | `/operator/audit-logs` | ★ 身份 / 权限 / 店铺审计；过滤 `action` / `actor_id` / `shop_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
 | GET | `/operator/catalog-audit-logs` | ★ 内容审计（类目 / 品牌 / 规格组 / 规格值 / 参数 / 参数选项）；过滤 `action` / `actor_id` / `target_type` / `target_id` / `from` / `to` + 分页 |
-| GET | `/operator/products` | ★ 全平台商品列表 |
+| GET | `/operator/products?status=&shop_id=&archived=&keyword=&page=&page_size=` | ★ 全平台商品列表；`keyword` 匹配商品名 / 副标题 / SKU 编码 |
 | GET | `/operator/products/{id}` | ★ 运营商品详情 |
 | POST | `/operator/products/{id}/force-off-shelf` | ★ 强制下架，body `{reason}` |
 | POST | `/operator/products/{id}/allow-publish` | ★ 解除强制下架 |
@@ -492,6 +492,14 @@ operator.role.manage / operator.account.manage / audit.view
 
 后端提交：`6d838ed`（身份审计第一批）→ `0afc403`（内容审计 + 类目）→
 `e7d17b4`（字典全量）→ `bcb17c2`（查询过滤）。
+
+### 列表搜索（2026-12-07）
+
+- 入驻申请：`keyword` = 店铺名 / 用户名 / 邮箱
+- 商户列表：`keyword` = 用户名 / 邮箱 / 昵称 / 店铺名；`role=owner|staff`
+- 店铺列表：`keyword` = 店名 / 简介
+- 商品监管：`keyword` = 商品名 / 副标题 / SKU 编码
+- 关键词大小写不敏感，空串 = 不过滤；非法 `role` / `status` → `1003`
 
 ### 接口清单
 
