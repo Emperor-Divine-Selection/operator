@@ -238,8 +238,10 @@ test("lists identity and content audit logs", async () => {
   expect(app.texts()).toContain("茶具");
 });
 
-test("filters audit logs by action and validates dates", async () => {
+test("filters audit logs by action", async () => {
   const app = await openAudit(root);
+
+  expect(app.texts()).toContain("全部时间");
 
   await app.type("id:audit-filter-action", "operator.shop.frozen");
   await app.press("id:audit-filter-apply");
@@ -248,12 +250,6 @@ test("filters audit logs by action and validates dates", async () => {
 
   await app.press("id:audit-filter-reset");
   await app.waitFor("text:创建角色组");
-
-  await app.type("id:audit-filter-from-date", "2026/12/07");
-  await app.press("id:audit-filter-apply");
-  await app.waitFor(
-    "text:开始日期格式应为 YYYY-MM-DD",
-  );
 });
 
 test("hides audit logs without permission", async () => {
@@ -272,4 +268,18 @@ test("hides audit logs without permission", async () => {
   await app.waitFor("text:入驻审核");
   expect(app.shows("text:审计")).toBe(false);
   expect(app.shows("text:审计日志")).toBe(false);
+});
+
+test("selects and clears a date range preset", async () => {
+  const app = await openAudit(root);
+
+  await app.press("id:audit-filter-date");
+  await app.press("text:最近 7 天");
+  await app.waitFor("text:全部时间", { state: "gone" });
+  expect(
+    app.texts().some((text) => text.includes(" – ")),
+  ).toBe(true);
+
+  await app.press("id:audit-filter-reset");
+  await app.waitFor("text:全部时间");
 });
