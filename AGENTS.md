@@ -18,6 +18,7 @@
 - 类目管理：树形列表、筛选、新建、编辑、移动、启停、删除、详情
 - 品牌管理：列表、筛选、分页、新建、编辑、Logo、启停、删除
 - 规格管理：规格组 / 规格值增删改
+- 类目参数：按类目维护参数、必填 / 排序、单选参数选项
 - 商品监管：全平台商品列表（状态 / 归档 / 分页）、商品详情（店铺、图片、SKU、参数、强制下架信息）、强制下架 / 解除、监管历史
 - 运营角色组：列表、详情、新建 / 编辑、权限勾选、删除
 - 运营账号：分页列表、详情、新建、换角色组、停用 / 启用、重置密码
@@ -26,7 +27,6 @@
 
 还没做：
 
-- 类目参数 / 参数选项页面（后端接口已就绪）
 - 店铺列表 / 详情页面（后端已暴露 `logo_url` / `description`）
 - 仪表盘 / 经营数据
 
@@ -125,6 +125,7 @@ src/
 components/list/        FilterTabs / ListEmpty / ListError / TableSkeleton
 components/forms/       FormField / FormRow / DetailField / DefinitionRow
 components/catalog/     类目、品牌、规格、商品相关表格和弹层
+components/attributes/  类目参数、参数选项、类目选择
 components/applications/入驻审核详情和审核面板
 components/merchants/   商户页头、列表、详情、店铺操作
 components/roles/       角色组列表、详情、权限勾选
@@ -443,9 +444,8 @@ type OperatorProduct = {
 
 ## 9. 下一步
 
-1. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
-2. 店铺列表 / 详情页面（后端已就绪）。
-3. 更新 `runeshop/AGENTS.md` 里过时的 operator 口径。
+1. 店铺列表 / 详情页面（后端已就绪）。
+2. 更新 `runeshop/AGENTS.md` 里过时的 operator 口径。
 
 ## 10. 验收清单
 
@@ -461,6 +461,7 @@ type OperatorProduct = {
 - [ ] 商品强制下架 / 解除 / 监管历史都有成功提示和失败提示
 - [ ] 角色组新建 / 编辑 / 删除、运营账号新建 / 换组 / 停用 / 重置密码都有成功和失败提示
 - [ ] 审计日志两个页签、筛选、分页和明细都能正常使用
+- [ ] 类目参数新建 / 编辑 / 删除、参数选项增删改和删除守卫都正常
 - [ ] 未登录访问 `/me` 返回 `1002`，页面回登录页
 - [ ] 全程 `localhost:5173`，gateway 不需要 CORS
 
@@ -484,6 +485,10 @@ operator.role.manage / operator.account.manage / audit.view
 - 初始密码未改时，业务接口返回 `1008`，不是 `1005`
 - 商户冻结只影响一个账号，不影响整店和员工
 - 商品强制下架后，商家不能直接重新上架；运营解除后商家再自己上架
+- 类目参数名 1–64 字，选项值 1–64 字；排序非负
+- 只有 `select` 参数有选项；参数被商品使用后不能改输入类型或删除
+- 参数还有选项时不能改成 `text` / `number`，要先删选项
+- 类目参数页需要 `attribute.view`；左侧类目列表还需要 `category.view`
 - 审计 `detail` 已经是 JSON 对象，不要二次 `JSON.parse`
 - 角色组 / 运营账号的 `permissions` 是字符串数组；`super_admin` 返回 `["*"]`
 - 受保护角色不能改 / 删；组里有账号时不能删
