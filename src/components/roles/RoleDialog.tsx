@@ -7,6 +7,7 @@ import type { OperatorPermission, OperatorRole } from "../../api/types";
 import { apiErrorMessage } from "../../utils/api-error";
 import { groupPermissions } from "../../utils/permissions";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 export type RoleDialogSubmit = {
@@ -107,14 +108,13 @@ export function RoleDialog(props: {
       widthClass="w-[520px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <View class="gap-1">
-        <Text class="text-lg text-foreground">
-          {props.mode === "create" ? "新建角色组" : "编辑角色组"}
-        </Text>
-        <Text class="text-xs leading-5 text-muted-foreground">
-          只列出可分配给自建组的权限；平台管理类权限只能由超级管理员拥有。
-        </Text>
-      </View>
+      <DialogHeader
+        title={props.mode === "create" ? "新建角色组" : "编辑角色组"}
+        description="只列出可分配给自建组的权限；平台管理类权限只能由超级管理员拥有。"
+        closeTestID="role-dialog-close"
+        disabled={submitting()}
+        onClose={close}
+      />
 
       <FormField label="名称" hint="2–32 个字符">
         <Input
@@ -147,7 +147,7 @@ export function RoleDialog(props: {
           </Button>
         </View>
 
-        <Scroll class="max-h-[360px] rounded-lg border border-border bg-background/40 p-2">
+        <Scroll class="max-h-[360px] rounded-lg bg-muted/20 p-2">
           <View class="gap-3">
             {() =>
               groups().map((group) => (

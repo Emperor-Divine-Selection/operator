@@ -12,6 +12,7 @@ import {
 } from "../api/merchant-invites";
 import type { UnactivatedMerchant } from "../api/types";
 import { ContentDialog } from "../components/ContentDialog";
+import { DialogHeader } from "../components/DialogHeader";
 import { TablePagination } from "../components/TablePagination";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
@@ -326,11 +327,13 @@ export function Activation() {
         closeOnBackdropPress={!resending()}
         class="gap-4 rounded-2xl border border-border bg-card p-6"
       >
-        <Text class="text-lg text-foreground">重发邀请</Text>
-        <Text class="text-sm text-muted-foreground">
-          将给「{confirming()?.shop_name ?? ""}」重新发送设密邮件。
-          旧链接会立即失效，只保留最新一封。
-        </Text>
+        <DialogHeader
+          title="重发邀请"
+          description={`将给「${confirming()?.shop_name ?? ""}」重新发送设密邮件。旧链接会立即失效，只保留最新一封。`}
+          closeTestID="activation-close"
+          disabled={resending()}
+          onClose={closeConfirm}
+        />
 
         {resendError() !== null ? (
           <Text class="text-sm text-destructive">{resendError()}</Text>

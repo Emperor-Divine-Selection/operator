@@ -5,6 +5,7 @@ import type { Brand, BrandLogo } from "../../api/types";
 import { apiErrorMessage } from "../../utils/api-error";
 import { BrandLogo as BrandLogoView } from "./BrandLogo";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 export type BrandDialogMode = "create" | "edit" | "delete";
@@ -164,8 +165,13 @@ export function BrandDialog(props: {
       closeOnBackdropPress={!submitting()}
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <Text class="text-lg text-foreground">{title}</Text>
-      <Text class="text-sm text-muted-foreground">{description}</Text>
+      <DialogHeader
+        title={title}
+        description={description}
+        closeTestID="brand-dialog-close"
+        disabled={submitting()}
+        onClose={close}
+      />
 
       {isDelete ? null : (
         <View class="gap-4">

@@ -266,7 +266,11 @@ test("creates a role with assignable permissions only", async () => {
   const app = await openRoles(root, roles);
 
   await app.press("id:role-create");
-  await app.waitFor("text:新建角色组");
+  await app.waitFor("id:role-dialog-close");
+  await app.press("id:role-dialog-close");
+  await app.waitFor("id:role-dialog-close", { state: "gone" });
+  await app.press("id:role-create");
+  await app.waitFor("id:role-dialog-close");
   expect(
     app.shows("id:role-permission-operator.role.manage"),
   ).toBe(false);

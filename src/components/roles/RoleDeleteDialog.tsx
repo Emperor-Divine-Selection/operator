@@ -4,6 +4,7 @@ import { Button } from "nsh/base";
 import type { OperatorRole } from "../../api/types";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 
 export function RoleDeleteDialog(props: {
   role: OperatorRole;
@@ -53,12 +54,13 @@ export function RoleDeleteDialog(props: {
       closeOnBackdropPress={!submitting()}
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <View class="gap-1">
-        <Text class="text-lg text-foreground">删除角色组</Text>
-        <Text class="text-sm leading-6 text-muted-foreground">
-          删除「{props.role.name}」后不可恢复；组里还有账号时会被拒绝。
-        </Text>
-      </View>
+      <DialogHeader
+        title="删除角色组"
+        description={`删除「${props.role.name}」后不可恢复；组里还有账号时会被拒绝。`}
+        closeTestID="role-delete-close"
+        disabled={submitting()}
+        onClose={close}
+      />
 
       {() =>
         error() === null ? null : (

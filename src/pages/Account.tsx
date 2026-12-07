@@ -12,6 +12,7 @@ import { AccountHero } from "../components/account/AccountHero";
 import { ProfilePanel } from "../components/account/ProfilePanel";
 import { SecurityPanel } from "../components/account/SecurityPanel";
 import { ContentDialog } from "../components/ContentDialog";
+import { DialogHeader } from "../components/DialogHeader";
 import { auth } from "../stores/auth";
 import { toast } from "../stores/toast";
 import { apiErrorMessage } from "../utils/api-error";
@@ -313,10 +314,17 @@ export function Account() {
             closeOnBackdropPress={!avatarRemoving()}
             class="gap-4 rounded-2xl border border-border bg-card p-6"
           >
-            <Text class="text-lg text-foreground">移除头像</Text>
-            <Text class="text-sm text-muted-foreground">
-              移除后将显示昵称首字，可以随时重新上传。
-            </Text>
+            <DialogHeader
+              title="移除头像"
+              description="移除后将显示昵称首字，可以随时重新上传。"
+              closeTestID="account-avatar-close"
+              disabled={avatarRemoving()}
+              onClose={() => {
+                if (!avatarRemoving()) {
+                  confirmRemove.set(false);
+                }
+              }}
+            />
 
             {() =>
               avatarError() === null ? null : (

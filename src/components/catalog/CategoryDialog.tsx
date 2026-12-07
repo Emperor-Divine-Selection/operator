@@ -5,6 +5,7 @@ import type { Category } from "../../api/types";
 import type { CategoryParentOption } from "../../utils/category-tree";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 export type CategoryDialogMode = "create" | "edit" | "move" | "delete";
@@ -156,8 +157,13 @@ export function CategoryDialog(props: {
       widthClass={isDelete ? "w-[420px]" : "w-[520px]"}
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <Text class="text-lg text-foreground">{title}</Text>
-      <Text class="text-sm text-muted-foreground">{description}</Text>
+      <DialogHeader
+        title={title}
+        description={description}
+        closeTestID="category-dialog-close"
+        disabled={submitting() || closing()}
+        onClose={close}
+      />
 
       {isDelete ? null : (
         <View class="gap-4">

@@ -4,6 +4,7 @@ import { Button, Input } from "nsh/base";
 import type { SpecValue } from "../../api/types";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 export type SpecValueDialogMode = "create" | "edit" | "delete";
@@ -138,8 +139,13 @@ export function SpecValueDialog(props: {
       widthClass={isDelete ? "w-[420px]" : "w-[520px]"}
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <Text class="text-lg text-foreground">{title}</Text>
-      <Text class="text-sm text-muted-foreground">{description}</Text>
+      <DialogHeader
+        title={title}
+        description={description}
+        closeTestID="spec-value-dialog-close"
+        disabled={submitting() || closing()}
+        onClose={close}
+      />
 
       {isDelete ? null : (
         <View class="gap-4">
