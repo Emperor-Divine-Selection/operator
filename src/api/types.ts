@@ -358,6 +358,53 @@ export interface AuditLogQuery {
   page_size?: number;
 }
 
+export type AttributeInputType = "text" | "number" | "select";
+
+export interface AttributeOption {
+  id: string;
+  attribute_id: string;
+  value: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CategoryAttribute {
+  id: string;
+  category_id: string;
+  name: string;
+  input_type: AttributeInputType;
+  is_required: boolean;
+  sort_order: number;
+  options: AttributeOption[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateAttributeInput {
+  name: string;
+  input_type: AttributeInputType;
+  is_required?: boolean;
+  sort_order?: number;
+}
+
+export interface UpdateAttributeInput {
+  name?: string;
+  input_type?: AttributeInputType;
+  is_required?: boolean;
+  sort_order?: number;
+}
+
+export interface CreateAttributeOptionInput {
+  value: string;
+  sort_order?: number;
+}
+
+export interface UpdateAttributeOptionInput {
+  value?: string;
+  sort_order?: number;
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;

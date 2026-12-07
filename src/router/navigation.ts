@@ -1,4 +1,5 @@
 import {
+  Adjustments,
   ClipboardList,
   FileSearch,
   Folders,
@@ -75,6 +76,13 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "categories" },
         icon: Folders,
         permission: "category.view",
+      },
+      {
+        key: "attributes",
+        label: "类目参数",
+        route: { name: "attributes" },
+        icon: Adjustments,
+        permission: "attribute.view",
       },
       {
         key: "brands",

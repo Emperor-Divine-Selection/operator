@@ -6,6 +6,7 @@ export type Route =
   | { name: "brands" }
   | { name: "specs" }
   | { name: "products" }
+  | { name: "attributes" }
   | { name: "roles" }
   | { name: "operators" }
   | { name: "audit" }
@@ -36,6 +37,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "products") {
     return "商品监管";
+  }
+  if (route.name === "attributes") {
+    return "类目参数";
   }
   if (route.name === "roles") {
     return "运营角色组";

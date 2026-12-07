@@ -6,6 +6,7 @@ import { Account } from "../pages/Account";
 import { Activation } from "../pages/Activation";
 import { ApplicationDetail } from "../pages/ApplicationDetail";
 import { Applications } from "../pages/Applications";
+import { Attributes } from "../pages/Attributes";
 import { Audit } from "../pages/Audit";
 import { Brands } from "../pages/Brands";
 import { Categories } from "../pages/Categories";
@@ -87,6 +88,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
             return (
               <NavPage class="flex-1" animation="none">
                 <Products />
+              </NavPage>
+            );
+          }
+
+          if (route.name === "attributes") {
+            return (
+              <NavPage class="flex-1" animation="none">
+                <Attributes />
               </NavPage>
             );
           }
