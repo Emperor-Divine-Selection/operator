@@ -10,6 +10,7 @@ import { Brands } from "../pages/Brands";
 import { Categories } from "../pages/Categories";
 import { Merchants } from "../pages/Merchants";
 import { Products } from "../pages/Products";
+import { Roles } from "../pages/Roles";
 import { Specs } from "../pages/Specs";
 import type { Route } from "../router/routes";
 
@@ -84,6 +85,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
             return (
               <NavPage class="flex-1" animation="none">
                 <Products />
+              </NavPage>
+            );
+          }
+
+          if (route.name === "roles") {
+            return (
+              <NavPage class="flex-1" animation="none">
+                <Roles />
               </NavPage>
             );
           }

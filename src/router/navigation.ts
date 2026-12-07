@@ -4,6 +4,7 @@ import {
   MailPlus,
   Package,
   Ruler,
+  ShieldCog,
   Tag,
   Users,
 } from "nsh-icon-tabler";
@@ -93,6 +94,19 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "products" },
         icon: Package,
         permission: "product.view",
+      },
+    ],
+  },
+  {
+    key: "platform-management",
+    label: "平台管理",
+    items: [
+      {
+        key: "roles",
+        label: "运营角色组",
+        route: { name: "roles" },
+        icon: ShieldCog,
+        permission: "operator.role.manage",
       },
     ],
   },

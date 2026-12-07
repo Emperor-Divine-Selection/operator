@@ -262,6 +262,34 @@ export interface ProductModerationLog {
   created_at: string;
 }
 
+export interface OperatorPermission {
+  code: string;
+  label: string;
+  group_name: string;
+  sort_order: number;
+  assignable: boolean;
+}
+
+export interface OperatorRole {
+  id: string;
+  code: string;
+  name: string;
+  is_protected: boolean;
+  permissions: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateOperatorRoleInput {
+  name: string;
+  permissions: string[];
+}
+
+export interface UpdateOperatorRoleInput {
+  name?: string;
+  permissions?: string[];
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;

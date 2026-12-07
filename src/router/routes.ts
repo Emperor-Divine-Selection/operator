@@ -6,6 +6,7 @@ export type Route =
   | { name: "brands" }
   | { name: "specs" }
   | { name: "products" }
+  | { name: "roles" }
   | { name: "account" };
 
 export function createInitialRoutes(): Route[] {
@@ -33,6 +34,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "products") {
     return "商品监管";
+  }
+  if (route.name === "roles") {
+    return "运营角色组";
   }
   return "个人中心";
 }
