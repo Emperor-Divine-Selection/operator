@@ -19,13 +19,15 @@
 - 品牌管理：列表、筛选、分页、新建、编辑、Logo、启停、删除
 - 规格管理：规格组 / 规格值增删改
 - 商品监管：全平台商品列表（状态 / 归档 / 分页）、商品详情（店铺、图片、SKU、参数、强制下架信息）、强制下架 / 解除、监管历史
+- 运营角色组：列表、详情、新建 / 编辑、权限勾选、删除
+- 运营账号：分页列表、详情、新建、换角色组、停用 / 启用、重置密码
 - 顶栏面包屑、明暗主题、右上角 Toast、统一模态框
 
 还没做：
 
 - 类目参数 / 参数选项页面（后端接口已就绪）
 - 店铺列表 / 详情页面（后端已暴露 `logo_url` / `description`）
-- 运营角色组、运营账号、审计查询页面（身份 + 内容两套审计，后端已就绪；支持时间 / 操作者 / 目标过滤）
+- 审计查询页面（身份 + 内容两套审计，后端已就绪；支持时间 / 操作者 / 目标过滤）
 - 仪表盘 / 经营数据
 
 ## 1. 它是什么，不是什么
@@ -122,9 +124,11 @@ src/
 ```text
 components/list/        FilterTabs / ListEmpty / ListError / TableSkeleton
 components/forms/       FormField / FormRow / DetailField / DefinitionRow
-components/catalog/     类目、品牌相关表格和弹层
+components/catalog/     类目、品牌、规格、商品相关表格和弹层
 components/applications/入驻审核详情和审核面板
 components/merchants/   商户页头、列表、详情、店铺操作
+components/roles/       角色组列表、详情、权限勾选
+components/operators/   运营账号列表、详情、新建和账号动作
 components/account/     账号摘要、基本资料、安全设置
 ```
 
@@ -150,6 +154,7 @@ components/account/     账号摘要、基本资料、安全设置
   - 卡片 150ms 淡入；
   - 不做缩放、不做上下位移；
   - 需要退场动画时传 `closing`，调用方等过渡结束再卸载。
+- 所有模态框右上角必须有 X；表单 / 确认框统一用 `DialogHeader`，详情用各自 header 的关闭按钮。
 - 详情里的危险操作（冻结店铺、删除品牌等）优先放在详情内联确认，不要随便再叠一层弹窗。
 - 模态是真正的模态：打开时侧栏和顶栏不会接收操作，先关闭再导航。
 
@@ -181,6 +186,7 @@ components/account/     账号摘要、基本资料、安全设置
 - 后端实际权限是细粒度的（如 `category.view` / `category.edit` / `shop.freeze`）。
 - 侧栏入口统一用查看权限：`merchant.view` / `category.view` / `brand.view` / `spec.view` / `attribute.view`。
 - 新增入口权限：`product.view` / `operator.role.manage` / `operator.account.manage` / `audit.view`。
+- `operator.role.manage` / `operator.account.manage` 是不可分配权限，实际只有 `super_admin`（`["*"]`）能看到“平台管理”。
 - 具体动作按钮还要按各自的 create / edit / delete / freeze 等权限隐藏；这一步还没全部补齐。
 
 ## 6. 后端契约
@@ -436,7 +442,7 @@ type OperatorProduct = {
 
 ## 9. 下一步
 
-1. 运营角色组、运营账号、审计查询页面（后端已就绪）。
+1. 审计查询页面：身份审计 + 内容审计，过滤 / 分页 / 详情。
 2. 类目参数 / 选项页面：参数类型 `text` / `number` / `select`；只有 `select` 能加选项；被商品使用后不能改类型或删除。
 3. 店铺列表 / 详情页面（后端已就绪）。
 4. 更新 `runeshop/AGENTS.md` 里过时的 operator 口径。
@@ -448,10 +454,12 @@ type OperatorProduct = {
 - [ ] 列表不出现 UUID，行高 48
 - [ ] 详情 720、表单 520、确认 420，位置居中
 - [ ] 模态打开 / 关闭只有轻微淡入淡出，不抖动
+- [ ] 所有模态框右上角有 X
 - [ ] `root` 能登录并看到所有业务域
 - [ ] `reviewer1` 只看到有权限的入口和按钮
 - [ ] 审核通过 / 拒绝、店铺冻结 / 解冻都有成功提示和失败提示
 - [ ] 商品强制下架 / 解除 / 监管历史都有成功提示和失败提示
+- [ ] 角色组新建 / 编辑 / 删除、运营账号新建 / 换组 / 停用 / 重置密码都有成功和失败提示
 - [ ] 未登录访问 `/me` 返回 `1002`，页面回登录页
 - [ ] 全程 `localhost:5173`，gateway 不需要 CORS
 
@@ -478,6 +486,10 @@ operator.role.manage / operator.account.manage / audit.view
 - 审计 `detail` 已经是 JSON 对象，不要二次 `JSON.parse`
 - 角色组 / 运营账号的 `permissions` 是字符串数组；`super_admin` 返回 `["*"]`
 - 受保护角色不能改 / 删；组里有账号时不能删
+- 角色组名称 2–32 字；创建角色组只能分配 `assignable: true` 的权限
+- 运营账号用户名 3–32 字，密码 8–128 字；创建后 `must_change_password = true`
+- 停用账号会立即踢掉登录；重置密码也会踢会话，并重新要求首次改密
+- `super_admin` 账号不能换组、停用或重置密码，前端隐藏动作，后端也会拒绝
 
 ### 审计（2026-12-07）
 
