@@ -48,6 +48,7 @@ function role(
 const roles: OperatorRole[] = [
   role("role-super", "super_admin", "超级管理员", true),
   role("role-reviewer", "reviewer-code", "内容审核"),
+  role("role-auditor", "auditor-code", "审计组"),
 ];
 
 const initial: OperatorAccount[] = [
@@ -137,6 +138,72 @@ function routeFor(user: typeof root, accounts: OperatorAccount[]) {
     }
 
     if (url.includes("/operator/operators")) {
+      if (method === "PATCH") {
+        const id = url.split("/").pop() ?? "";
+        const body = JSON.parse(request.body ?? "{}") as {
+          role_id: string;
+        };
+        const item = accounts.find((entry) => entry.id === id);
+        const nextRole = roles.find((entry) => entry.id === body.role_id);
+        if (item && nextRole) {
+          item.role_id = nextRole.id;
+          item.role_code = nextRole.code;
+          item.role_name = nextRole.name;
+        }
+        return response({
+          code: 0,
+          message: "ok",
+          data: item,
+          meta: {},
+          trace_id: "",
+        });
+      }
+
+      if (method === "POST" && url.endsWith("/disable")) {
+        const id = url.split("/").slice(-2)[0] ?? "";
+        const item = accounts.find((entry) => entry.id === id);
+        if (item) {
+          item.status = "disabled";
+        }
+        return response({
+          code: 0,
+          message: "ok",
+          data: item,
+          meta: {},
+          trace_id: "",
+        });
+      }
+
+      if (method === "POST" && url.endsWith("/enable")) {
+        const id = url.split("/").slice(-2)[0] ?? "";
+        const item = accounts.find((entry) => entry.id === id);
+        if (item) {
+          item.status = "active";
+        }
+        return response({
+          code: 0,
+          message: "ok",
+          data: item,
+          meta: {},
+          trace_id: "",
+        });
+      }
+
+      if (method === "POST" && url.endsWith("/reset-password")) {
+        const id = url.split("/").slice(-2)[0] ?? "";
+        const item = accounts.find((entry) => entry.id === id);
+        if (item) {
+          item.must_change_password = true;
+        }
+        return response({
+          code: 0,
+          message: "ok",
+          data: null,
+          meta: {},
+          trace_id: "",
+        });
+      }
+
       if (method === "GET") {
         const page = pageParam(url);
         return response({
@@ -221,9 +288,8 @@ test("lists accounts and opens account details", async () => {
   await app.waitFor("text:运营账号详情");
   expect(app.texts()).toContain("reviewer1@example.com");
   expect(app.texts()).toContain("待修改（下次登录会要求改密）");
-  expect(app.texts()).toContain(
-    "账号可以正常登录；首次登录会要求修改初始密码。",
-  );
+  expect(app.shows("id:account-disable")).toBe(true);
+  expect(app.shows("id:account-reset")).toBe(true);
 
   await app.press("id:account-detail-close");
   await app.waitFor("text:运营账号详情", { state: "gone" });
@@ -233,6 +299,9 @@ test("lists accounts and opens account details", async () => {
   expect(app.texts()).toContain(
     "超级管理员账号只读，不能停用、换角色或重置密码。",
   );
+  expect(app.shows("id:account-disable")).toBe(false);
+  expect(app.shows("id:account-reset")).toBe(false);
+  expect(app.shows("id:account-change-role")).toBe(false);
 });
 
 test("creates an operator account with the default role", async () => {
@@ -272,6 +341,51 @@ test("validates the create account form", async () => {
   await app.waitFor(
     "text:用户名需要 3–32 个字符，只能包含字母、数字和下划线",
   );
+});
+
+test("changes role, toggles status and resets the password", async () => {
+  const accounts = initial.map((item) => ({ ...item }));
+  const app = await openAccounts(root, accounts);
+
+  await app.press("text:reviewer1");
+  await app.waitFor("text:运营账号详情");
+
+  await app.press("id:account-change-role");
+  await app.waitFor("text:更换角色组");
+  await app.press("id:account-role-select");
+  await app.press("text:审计组");
+  await app.press("id:account-action-confirm");
+  await app.waitFor("text:角色组已更换");
+  await app.waitFor("text:审计组");
+
+  await app.press("id:account-disable");
+  await app.waitFor(
+    "text:停用后该账号会立即退出所有登录，无法再登录。",
+  );
+  await app.press("id:account-action-confirm");
+  await app.waitFor("text:账号已停用");
+  await app.waitFor("id:account-enable");
+
+  await app.press("id:account-enable");
+  await app.waitFor("text:启用后该账号可以重新登录。");
+  await app.press("id:account-action-confirm");
+  await app.waitFor("text:账号已启用");
+  await app.waitFor("id:account-disable");
+
+  await app.press("id:account-reset");
+  await app.waitFor(
+    "text:重置后会踢掉该账号所有登录，并要求下次登录修改密码。",
+  );
+  await app.type("id:account-reset-password", "newpass1234");
+  await app.type("id:account-reset-confirm", "different1234");
+  await app.press("id:account-action-confirm");
+  await app.waitFor("text:两次输入的密码不一致");
+
+  await app.clear("id:account-reset-confirm");
+  await app.type("id:account-reset-confirm", "newpass1234");
+  await app.press("id:account-action-confirm");
+  await app.waitFor("text:密码已重置");
+  expect(app.texts()).toContain("待修改（下次登录会要求改密）");
 });
 
 test("hides account management without permission", async () => {

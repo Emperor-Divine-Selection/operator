@@ -12,6 +12,9 @@ import { ApiError } from "../api/client";
 import {
   createOperatorAccount,
   listOperatorAccounts,
+  resetOperatorAccountPassword,
+  setOperatorAccountStatus,
+  updateOperatorAccountRole,
 } from "../api/operatorAccounts";
 import { listOperatorRoles } from "../api/roles";
 import type {
@@ -24,6 +27,7 @@ import { TableSkeleton } from "../components/list/TableSkeleton";
 import { AccountCreateDialog } from "../components/operators/AccountCreateDialog";
 import { AccountDetailDialog } from "../components/operators/AccountDetailDialog";
 import { AccountHeader } from "../components/operators/AccountHeader";
+import { AccountRoleNotice } from "../components/operators/AccountRoleNotice";
 import { AccountTable } from "../components/operators/AccountTable";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
@@ -31,7 +35,6 @@ import { toast } from "../stores/toast";
 import { apiErrorMessage } from "../utils/api-error";
 
 const PAGE_SIZE = 20;
-
 const SKELETON_COLUMNS = [
   { label: "账号", widthClass: "flex-[2]" },
   { label: "邮箱", widthClass: "flex-[2]" },
@@ -67,8 +70,7 @@ export function OperatorAccounts() {
   const manageableRoles = () =>
     (roles() ?? []).filter((role) => !role.is_protected);
   const canCreate = () =>
-    roles() !== undefined &&
-    roles.error() === undefined &&
+    roles() !== undefined && roles.error() === undefined &&
     manageableRoles().length > 0;
 
   effect(() => {
@@ -120,6 +122,66 @@ export function OperatorAccounts() {
     }
   }
 
+  async function handleChangeRole(roleId: string) {
+    const account = selected();
+    if (account === null) {
+      return;
+    }
+
+    try {
+      const updated = await updateOperatorAccountRole(account.id, roleId);
+      selected.set(updated);
+      toast.success("角色组已更换");
+      accounts.refetch();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1002) {
+        auth.refresh();
+      }
+      throw failure;
+    }
+  }
+
+  async function handleSetStatus(enabled: boolean) {
+    const account = selected();
+    if (account === null) {
+      return;
+    }
+
+    try {
+      const updated = await setOperatorAccountStatus(account.id, enabled);
+      selected.set(updated);
+      toast.success(enabled ? "账号已启用" : "账号已停用");
+      accounts.refetch();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1002) {
+        auth.refresh();
+      }
+      throw failure;
+    }
+  }
+
+  async function handleResetPassword(password: string) {
+    const account = selected();
+    if (account === null) {
+      return;
+    }
+
+    try {
+      await resetOperatorAccountPassword(account.id, password);
+      selected.set({ ...account, must_change_password: true });
+      toast.success(
+        "密码已重置",
+        "该账号已退出所有登录，下次登录需要改密",
+      );
+      accounts.refetch();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1002) {
+        auth.refresh();
+      }
+      throw failure;
+    }
+  }
+
   return (
     <View class="w-full flex-1 gap-4 bg-background p-6">
       <AccountHeader
@@ -131,42 +193,13 @@ export function OperatorAccounts() {
         onCreate={openCreate}
       />
 
-      {() => {
-        const failure = roles.error();
-        if (failure === undefined) {
-          return null;
+      <AccountRoleNotice
+        failure={() => roles.error()}
+        noRoles={() =>
+          roles() !== undefined && manageableRoles().length === 0
         }
-
-        return (
-          <View class="flex-row items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3">
-            <Text class="flex-1 text-xs text-destructive">
-              {apiErrorMessage(
-                failure,
-                "角色组加载失败，暂时不能新建账号",
-                { 1005: "没有管理角色组的权限" },
-              )}
-            </Text>
-            <Button
-              onPress={() => roles.refetch()}
-              class="rounded-md border border-destructive/30 px-2.5 py-1.5 hover:bg-destructive/15 active:bg-destructive/20"
-            >
-              <Text class="text-[11px] text-destructive">重试</Text>
-            </Button>
-          </View>
-        );
-      }}
-
-      {() =>
-        roles() !== undefined &&
-        roles.error() === undefined &&
-        manageableRoles().length === 0 ? (
-          <View class="rounded-xl border border-border bg-muted/20 px-4 py-3">
-            <Text class="text-xs text-muted-foreground">
-              还没有自建角色组，先去「运营角色组」创建后才能新建账号。
-            </Text>
-          </View>
-        ) : null
-      }
+        onRetry={() => roles.refetch()}
+      />
 
       {() => {
         if (initialLoading()) {
@@ -244,6 +277,10 @@ export function OperatorAccounts() {
         return (
           <AccountDetailDialog
             account={account}
+            roles={manageableRoles}
+            onChangeRole={handleChangeRole}
+            onSetStatus={handleSetStatus}
+            onResetPassword={handleResetPassword}
             onClose={() => selected.set(null)}
           />
         );

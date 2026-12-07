@@ -1,29 +1,129 @@
-import { Text, View } from "nsh";
+import { LayoutAnimation, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "nsh-icon";
 import { X } from "nsh-icon-tabler";
 
-import type { OperatorAccount } from "../../api/types";
+import type { OperatorAccount, OperatorRole } from "../../api/types";
+import { apiErrorMessage } from "../../utils/api-error";
 import { formatDateTime } from "../../utils/format";
 import { ContentDialog } from "../ContentDialog";
 import { EntityAvatar } from "../EntityAvatar";
 import { DetailField } from "../forms/FormBits";
+import {
+  AccountActionPanel,
+  type AccountAction,
+} from "./AccountActionPanel";
+import { AccountDetailFooter } from "./AccountDetailFooter";
 import { AccountStatusBadge } from "./AccountStatusBadge";
 
 export function AccountDetailDialog(props: {
   account: OperatorAccount;
+  roles: () => OperatorRole[];
+  onChangeRole: (roleId: string) => Promise<void>;
+  onSetStatus: (enabled: boolean) => Promise<void>;
+  onResetPassword: (password: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const action = signal<AccountAction | null>(null);
+  const roleId = signal("");
+  const password = signal("");
+  const confirmPassword = signal("");
+  const error = signal<string | null>(null);
+  const submitting = signal(false);
+
   const isSuperAdmin = () => props.account.role_code === "super_admin";
+  const disabled = () => submitting();
+
+  function openAction(next: AccountAction) {
+    if (disabled() || isSuperAdmin()) {
+      return;
+    }
+
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    error.set(null);
+    roleId.set(props.account.role_id);
+    password.set("");
+    confirmPassword.set("");
+    action.set(next);
+  }
+
+  function closeAction() {
+    if (submitting()) {
+      return;
+    }
+
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    error.set(null);
+    action.set(null);
+  }
+
+  async function confirmAction() {
+    const current = action();
+    if (current === null || disabled()) {
+      return;
+    }
+
+    if (current === "role" && roleId() === "") {
+      error.set("请选择角色组");
+      return;
+    }
+
+    if (current === "reset") {
+      const length = Array.from(password()).length;
+      if (length < 8 || length > 128) {
+        error.set("密码需要在 8–128 个字符之间");
+        return;
+      }
+      if (password() !== confirmPassword()) {
+        error.set("两次输入的密码不一致");
+        return;
+      }
+    }
+
+    submitting.set(true);
+    error.set(null);
+
+    try {
+      if (current === "role") {
+        await props.onChangeRole(roleId());
+      } else if (current === "reset") {
+        await props.onResetPassword(password());
+      } else {
+        await props.onSetStatus(current === "enable");
+      }
+
+      LayoutAnimation.configureNext(
+        LayoutAnimation.Presets.easeInEaseOut,
+      );
+      password.set("");
+      confirmPassword.set("");
+      action.set(null);
+    } catch (failure) {
+      error.set(
+        apiErrorMessage(failure, "操作失败，请稍后重试", {
+          1003:
+            current === "reset"
+              ? "密码需要在 8–128 个字符之间"
+              : "角色组不可用，请刷新后重试",
+          1005: "没有管理运营账号的权限",
+          1006: "账号状态已经变化，请刷新后重试",
+        }),
+      );
+    } finally {
+      submitting.set(false);
+    }
+  }
 
   return (
     <ContentDialog
       open
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !disabled()) {
           props.onClose();
         }
       }}
+      closeOnEscape={!disabled()}
+      closeOnBackdropPress={!disabled()}
       widthClass="w-[720px]"
       class="flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card"
     >
@@ -56,8 +156,9 @@ export function AccountDetailDialog(props: {
         <Button
           testID="account-detail-close"
           onPress={props.onClose}
+          disabled={disabled()}
           accessibilityLabel="关闭运营账号详情"
-          class="h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted"
+          class="h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted disabled:opacity-40"
         >
           <Icon icon={X} size={16} class="text-muted-foreground" />
         </Button>
@@ -111,22 +212,47 @@ export function AccountDetailDialog(props: {
             </View>
           </View>
         </View>
-
-        <Text class="text-xs leading-5 text-muted-foreground">
-          {() => {
-            if (isSuperAdmin()) {
-              return "超级管理员账号只读，不能停用、换角色或重置密码。";
-            }
-            if (props.account.status === "disabled") {
-              return "账号已停用，当前无法登录。";
-            }
-            if (props.account.status === "pending") {
-              return "账号还在等待激活。";
-            }
-            return "账号可以正常登录；首次登录会要求修改初始密码。";
-          }}
-        </Text>
       </View>
+
+      {() => {
+        const current = action();
+        if (current !== null) {
+          return (
+            <AccountActionPanel
+              mode={current}
+              roles={props.roles}
+              roleId={roleId}
+              password={password}
+              confirmPassword={confirmPassword}
+              error={error}
+              busy={submitting}
+              onRoleChange={(value) => {
+                roleId.set(value);
+                error.set(null);
+              }}
+              onPasswordChange={(value) => {
+                password.set(value);
+                error.set(null);
+              }}
+              onConfirmPasswordChange={(value) => {
+                confirmPassword.set(value);
+                error.set(null);
+              }}
+              onCancel={closeAction}
+              onConfirm={confirmAction}
+            />
+          );
+        }
+
+        return (
+          <AccountDetailFooter
+            account={props.account}
+            disabled={disabled}
+            canChangeRole={props.roles().length > 0}
+            onAction={openAction}
+          />
+        );
+      }}
     </ContentDialog>
   );
 }

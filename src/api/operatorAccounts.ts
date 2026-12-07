@@ -48,3 +48,53 @@ export async function createOperatorAccount(
   }
   return envelope.data;
 }
+
+export async function updateOperatorAccountRole(
+  operatorId: string,
+  roleId: string,
+): Promise<OperatorAccount> {
+  const envelope = await request<OperatorAccount>(
+    `${API_PREFIX}/operator/operators/${encodeURIComponent(operatorId)}`,
+    {
+      method: "PATCH",
+      body: { role_id: roleId },
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "角色组已更换但没有返回账号");
+  }
+  return envelope.data;
+}
+
+export async function setOperatorAccountStatus(
+  operatorId: string,
+  enabled: boolean,
+): Promise<OperatorAccount> {
+  const envelope = await request<OperatorAccount>(
+    `${API_PREFIX}/operator/operators/${encodeURIComponent(
+      operatorId,
+    )}/${enabled ? "enable" : "disable"}`,
+    { method: "POST" },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "状态已变更但没有返回账号");
+  }
+  return envelope.data;
+}
+
+export async function resetOperatorAccountPassword(
+  operatorId: string,
+  password: string,
+): Promise<void> {
+  await request<null>(
+    `${API_PREFIX}/operator/operators/${encodeURIComponent(
+      operatorId,
+    )}/reset-password`,
+    {
+      method: "POST",
+      body: { password },
+    },
+  );
+}
