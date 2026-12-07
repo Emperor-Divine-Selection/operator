@@ -290,6 +290,34 @@ export interface UpdateOperatorRoleInput {
   permissions?: string[];
 }
 
+export type OperatorAccountStatus = "active" | "disabled" | "pending";
+
+export interface OperatorAccount {
+  id: string;
+  username: string;
+  email: string;
+  role_id: string;
+  role_code: string;
+  role_name: string;
+  status: OperatorAccountStatus;
+  must_change_password: boolean;
+  avatar_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ListOperatorAccountsQuery {
+  page?: number;
+  page_size?: number;
+}
+
+export interface CreateOperatorAccountInput {
+  username: string;
+  email: string;
+  password: string;
+  role_id: string;
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;

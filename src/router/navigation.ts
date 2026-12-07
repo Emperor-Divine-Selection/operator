@@ -7,6 +7,7 @@ import {
   ShieldCog,
   Tag,
   Users,
+  UsersCog,
 } from "nsh-icon-tabler";
 
 import type { Route } from "./routes";
@@ -107,6 +108,13 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "roles" },
         icon: ShieldCog,
         permission: "operator.role.manage",
+      },
+      {
+        key: "operators",
+        label: "运营账号",
+        route: { name: "operators" },
+        icon: UsersCog,
+        permission: "operator.account.manage",
       },
     ],
   },
