@@ -6,7 +6,10 @@ import {
   type StubResponse,
 } from "nsh/test";
 
-import type { OperatorProduct } from "./src/api/types";
+import type {
+  OperatorProduct,
+  OperatorProductDetail,
+} from "./src/api/types";
 
 const root = {
   id: "01a21383-b221-74ea-ac6a-02266970b2c7",
@@ -83,6 +86,60 @@ function response(body: unknown): StubResponse {
   return { status: 200, body };
 }
 
+const teaDetail: OperatorProductDetail = {
+  id: "product-tea",
+  shop_id: "shop-tea",
+  shop_name: "星云文创",
+  shop_logo_url: "",
+  shop_description: "做手作陶瓷的小店",
+  category: { id: "category-tea", name: "茶具" },
+  brand: { id: "brand-cloud", name: "星云" },
+  name: "星云茶具",
+  subtitle: "手作陶瓷",
+  description: "一套两只，手作釉色。",
+  status: "on_sale",
+  archived: false,
+  forced_off_shelf: false,
+  forced_off_shelf_reason: "",
+  forced_off_shelf_at: "",
+  forced_off_shelf_by: "",
+  images: [
+    {
+      image_key: "tea-cover",
+      image_url: "",
+      sort_order: 0,
+      is_cover: true,
+    },
+  ],
+  skus: [
+    {
+      id: "sku-tea",
+      sku_code: "TEA-001",
+      spec_values: [
+        {
+          group_id: "group-color",
+          group_name: "颜色",
+          value_id: "value-white",
+          value: "月白",
+        },
+      ],
+      price_cents: 1999,
+      original_price_cents: 2999,
+      status: "on_sale",
+    },
+  ],
+  attributes: [
+    {
+      attribute_id: "attribute-material",
+      name: "材质",
+      input_type: "text",
+      value: "陶瓷",
+    },
+  ],
+  created_at: "2026-12-06T08:00:00+00:00",
+  updated_at: "2026-12-06T09:00:00+00:00",
+};
+
 function routeFor(user: typeof root) {
   return (request: StubRequest): StubResponse => {
     const url = request.url;
@@ -92,6 +149,16 @@ function routeFor(user: typeof root) {
         code: 0,
         message: "ok",
         data: user,
+        meta: {},
+        trace_id: "",
+      });
+    }
+
+    if (url.includes("/operator/products/product-tea")) {
+      return response({
+        code: 0,
+        message: "ok",
+        data: teaDetail,
         meta: {},
         trace_id: "",
       });
@@ -177,6 +244,38 @@ test("lists products and filters by status", async () => {
   await app.press("id:product-archived");
   await app.waitFor("text:停售手账");
   expect(app.texts()).not.toContain("星云茶具");
+});
+
+test("opens product detail and closes it", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1440,
+    height: 900,
+    network: {
+      "GET *": routeFor(root),
+      "POST *": routeFor(root),
+      "PATCH *": routeFor(root),
+    },
+  });
+
+  await app.waitFor("text:商品监管");
+  await app.press("text:商品监管");
+  await app.waitFor("text:星云茶具");
+  await app.press("text:星云茶具");
+
+  await app.waitFor("text:基本信息");
+  expect(app.texts()).toContain("茶具");
+  expect(app.texts()).toContain("星云");
+  expect(app.texts()).toContain("做手作陶瓷的小店");
+  expect(app.texts()).toContain("TEA-001");
+  expect(app.texts()).toContain("颜色 · 月白");
+  expect(app.texts()).toContain("材质");
+  expect(app.texts()).toContain("陶瓷");
+  expect(app.texts()).toContain("一套两只，手作釉色。");
+
+  await app.press("id:product-detail-close");
+  await app.waitFor("text:基本信息", { state: "gone" });
+  expect(app.shows("text:商品参数")).toBe(false);
 });
 
 test("hides product supervision without permission", async () => {

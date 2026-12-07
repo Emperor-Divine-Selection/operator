@@ -19,7 +19,17 @@ const COLUMNS: DataTableColumn[] = [
   { key: "updated_at", title: "更新时间", width: 180 },
 ];
 
-export function ProductTable(props: { rows: OperatorProduct[] }) {
+export function ProductTable(props: {
+  rows: OperatorProduct[];
+  onOpen: (product: OperatorProduct) => void;
+}) {
+  function openRow(row: number) {
+    const product = props.rows[row];
+    if (product !== undefined) {
+      props.onOpen(product);
+    }
+  }
+
   return (
     <View class="min-h-0 flex-1">
       <DataTable
@@ -41,11 +51,13 @@ export function ProductTable(props: { rows: OperatorProduct[] }) {
           root: "rounded-xl border border-border bg-card",
           header: "bg-muted/20",
           headerCell: "px-4",
-          row: "border-b border-border",
+          row: "cursor-pointer border-b border-border",
           rowHover: "bg-muted/40",
           cell: "px-4",
           empty: "min-h-[320px]",
         }}
+        onRowPress={(event) => openRow(event.row)}
+        onRowActivate={(event) => openRow(event.row)}
         renderHeaderCell={(cell) => (
           <Text class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
             {cell.title}

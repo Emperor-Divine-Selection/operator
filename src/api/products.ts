@@ -1,8 +1,9 @@
-import { API_PREFIX, request } from "./client";
+import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListOperatorProductsQuery,
   Meta,
   OperatorProduct,
+  OperatorProductDetail,
 } from "./types";
 
 function buildListQuery(query: ListOperatorProductsQuery): string {
@@ -38,4 +39,17 @@ export async function listOperatorProducts(
     items: envelope.data ?? [],
     meta: envelope.meta,
   };
+}
+
+export async function getOperatorProduct(
+  productId: string,
+): Promise<OperatorProductDetail> {
+  const envelope = await request<OperatorProductDetail>(
+    `${API_PREFIX}/operator/products/${encodeURIComponent(productId)}`,
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "商品详情为空");
+  }
+  return envelope.data;
 }

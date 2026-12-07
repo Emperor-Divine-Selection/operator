@@ -1,4 +1,5 @@
 import {
+  cleanup,
   computed,
   effect,
   resource,
@@ -9,8 +10,16 @@ import {
 import { Button } from "nsh/base";
 
 import { ApiError } from "../api/client";
-import { listOperatorProducts } from "../api/products";
-import type { ProductStatusFilter } from "../api/types";
+import {
+  getOperatorProduct,
+  listOperatorProducts,
+} from "../api/products";
+import type {
+  OperatorProductDetail,
+  ProductStatusFilter,
+} from "../api/types";
+import { ProductDetailDialog } from "../components/catalog/ProductDetailDialog";
+import { ProductHeader } from "../components/catalog/ProductHeader";
 import { ProductTable } from "../components/catalog/ProductTable";
 import { FilterTabs } from "../components/list/FilterTabs";
 import { ListEmpty } from "../components/list/ListEmpty";
@@ -46,6 +55,16 @@ export function Products() {
   const archived = signal(false);
   const page = signal(1);
   const pageSize = signal(DEFAULT_PAGE_SIZE);
+  const selectedId = signal<string | null>(null);
+  const closing = signal(false);
+
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  cleanup(() => {
+    if (closeTimer !== undefined) {
+      clearTimeout(closeTimer);
+    }
+  });
 
   const products = resource(
     () => ({
@@ -63,6 +82,20 @@ export function Products() {
       }),
   );
 
+  const selected = computed(
+    () =>
+      products()?.items.find((item) => item.id === selectedId()) ??
+      null,
+  );
+
+  const detail = resource<string | null, OperatorProductDetail | null>(
+    () => selectedId(),
+    (productId) =>
+      productId === null
+        ? Promise.resolve(null as OperatorProductDetail | null)
+        : getOperatorProduct(productId),
+  );
+
   const total = computed(() => products()?.meta.total ?? 0);
   const pageCount = computed(() =>
     Math.max(1, Math.ceil(total() / pageSize())),
@@ -75,7 +108,7 @@ export function Products() {
   );
 
   effect(() => {
-    const failure = products.error();
+    const failure = products.error() ?? detail.error();
     if (failure instanceof ApiError && failure.code === 1002) {
       auth.refresh();
     }
@@ -113,6 +146,24 @@ export function Products() {
     products.refetch();
   }
 
+  function openProduct(productId: string) {
+    closing.set(false);
+    selectedId.set(productId);
+  }
+
+  function closeDetail() {
+    if (closing()) {
+      return;
+    }
+
+    closing.set(true);
+    closeTimer = setTimeout(() => {
+      closeTimer = undefined;
+      selectedId.set(null);
+      closing.set(false);
+    }, 200);
+  }
+
   function emptyTitle(): string {
     if (archived()) {
       return "暂无归档商品";
@@ -131,58 +182,14 @@ export function Products() {
 
   return (
     <View class="w-full flex-1 gap-4 bg-background p-6">
-      <View class="flex-row items-end justify-between">
-        <View class="gap-1">
-          <Text class="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            operator / products
-          </Text>
-          <Text class="text-2xl font-semibold tracking-[0.04em] text-foreground">
-            商品监管
-          </Text>
-          <Text class="text-xs text-muted-foreground">
-            {() =>
-              initialLoading()
-                ? "正在读取商品…"
-                : `全平台商品 · 共 ${total()} 个`
-            }
-          </Text>
-        </View>
-
-        <View class="flex-row items-center gap-2">
-          {() =>
-            refreshing() ? (
-              <Text class="text-[11px] text-muted-foreground">
-                刷新中…
-              </Text>
-            ) : null
-          }
-          <Button
-            testID="product-archived"
-            onPress={toggleArchived}
-            class={
-              archived()
-                ? "rounded-md border border-primary/40 bg-primary/10 px-3 py-2 hover:bg-primary/15 active:bg-primary/20"
-                : "rounded-md border border-border px-3 py-2 hover:bg-muted active:bg-muted"
-            }
-          >
-            <Text
-              class={
-                archived()
-                  ? "text-xs text-primary"
-                  : "text-xs text-muted-foreground"
-              }
-            >
-              只看归档
-            </Text>
-          </Button>
-          <Button
-            onPress={refresh}
-            class="rounded-md border border-border px-3 py-2 hover:bg-muted active:bg-muted"
-          >
-            <Text class="text-xs text-muted-foreground">刷新</Text>
-          </Button>
-        </View>
-      </View>
+      <ProductHeader
+        total={total}
+        initialLoading={initialLoading}
+        refreshing={refreshing}
+        archived={archived}
+        onToggleArchived={toggleArchived}
+        onRefresh={refresh}
+      />
 
       <FilterTabs
         tabs={() => STATUS_TABS}
@@ -242,7 +249,12 @@ export function Products() {
           );
         }
 
-        return <ProductTable rows={data.items} />;
+        return (
+          <ProductTable
+            rows={data.items}
+            onOpen={(product) => openProduct(product.id)}
+          />
+        );
       }}
 
       <TablePagination
@@ -258,6 +270,25 @@ export function Products() {
         onPageChange={goToPage}
         onPageSizeChange={changePageSize}
       />
+
+      {() => {
+        const product = selected();
+        if (product === null) {
+          return null;
+        }
+
+        return (
+          <ProductDetailDialog
+            product={product}
+            detail={detail}
+            detailLoading={() => detail.loading()}
+            detailFailure={() => detail.error()}
+            closing={closing}
+            onClose={closeDetail}
+            onRetryDetail={() => detail.refetch()}
+          />
+        );
+      }}
     </View>
   );
 }
