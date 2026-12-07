@@ -14,6 +14,7 @@ import { ProductStatusBadge } from "./ProductStatusBadge";
 export function ProductDetailHeader(props: {
   product: OperatorProduct;
   detail: () => OperatorProductDetail | null | undefined;
+  disabled: () => boolean;
   onClose: () => void;
 }) {
   const detail = () => props.detail();
@@ -81,8 +82,9 @@ export function ProductDetailHeader(props: {
       <Button
         testID="product-detail-close"
         onPress={props.onClose}
+        disabled={props.disabled()}
         accessibilityLabel="关闭商品详情"
-        class="h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted"
+        class="h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted disabled:opacity-40"
       >
         <Icon icon={X} size={16} class="text-muted-foreground" />
       </Button>

@@ -11,51 +11,40 @@ import { Button } from "nsh/base";
 
 import { ApiError } from "../api/client";
 import {
+  allowPublishProduct,
+  forceOffShelfProduct,
   getOperatorProduct,
   listOperatorProducts,
 } from "../api/products";
 import type {
+  OperatorProduct,
   OperatorProductDetail,
   ProductStatusFilter,
 } from "../api/types";
 import { ProductDetailDialog } from "../components/catalog/ProductDetailDialog";
 import { ProductHeader } from "../components/catalog/ProductHeader";
 import { ProductTable } from "../components/catalog/ProductTable";
+import {
+  PRODUCT_PAGE_SIZE,
+  PRODUCT_SKELETON_COLUMNS,
+  PRODUCT_STATUS_TABS,
+} from "../components/catalog/productListMeta";
 import { FilterTabs } from "../components/list/FilterTabs";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
-import {
-  TableSkeleton,
-  type SkeletonColumn,
-} from "../components/list/TableSkeleton";
+import { TableSkeleton } from "../components/list/TableSkeleton";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
+import { toast } from "../stores/toast";
 import { apiErrorMessage } from "../utils/api-error";
-
-const DEFAULT_PAGE_SIZE = 20;
-
-const STATUS_TABS: { value: ProductStatusFilter; label: string }[] = [
-  { value: "", label: "全部" },
-  { value: "draft", label: "草稿" },
-  { value: "on_sale", label: "在售" },
-  { value: "off_shelf", label: "已下架" },
-];
-
-const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "商品", widthClass: "flex-[2]", lines: 2 },
-  { label: "店铺", widthClass: "w-40" },
-  { label: "状态", widthClass: "w-24", kind: "badge" },
-  { label: "价格", widthClass: "w-32" },
-  { label: "SKU", widthClass: "w-16" },
-  { label: "更新时间", widthClass: "w-40" },
-];
+import { productEmptyTitle } from "../utils/product";
 
 export function Products() {
   const status = signal<ProductStatusFilter>("");
   const archived = signal(false);
   const page = signal(1);
-  const pageSize = signal(DEFAULT_PAGE_SIZE);
-  const selectedId = signal<string | null>(null);
+  const pageSize = signal(PRODUCT_PAGE_SIZE);
+  const selected = signal<OperatorProduct | null>(null);
   const closing = signal(false);
 
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -82,14 +71,8 @@ export function Products() {
       }),
   );
 
-  const selected = computed(
-    () =>
-      products()?.items.find((item) => item.id === selectedId()) ??
-      null,
-  );
-
   const detail = resource<string | null, OperatorProductDetail | null>(
-    () => selectedId(),
+    () => selected()?.id ?? null,
     (productId) =>
       productId === null
         ? Promise.resolve(null as OperatorProductDetail | null)
@@ -146,9 +129,9 @@ export function Products() {
     products.refetch();
   }
 
-  function openProduct(productId: string) {
+  function openProduct(product: OperatorProduct) {
     closing.set(false);
-    selectedId.set(productId);
+    selected.set(product);
   }
 
   function closeDetail() {
@@ -159,25 +142,39 @@ export function Products() {
     closing.set(true);
     closeTimer = setTimeout(() => {
       closeTimer = undefined;
-      selectedId.set(null);
+      selected.set(null);
       closing.set(false);
     }, 200);
   }
 
-  function emptyTitle(): string {
-    if (archived()) {
-      return "暂无归档商品";
+  async function changeProductStatus(
+    action: "force_off_shelf" | "allow_publish",
+    reason: string,
+  ): Promise<void> {
+    const product = selected();
+    if (product === null) {
+      return;
     }
-    if (status() === "draft") {
-      return "暂无草稿商品";
+    try {
+      if (action === "force_off_shelf") {
+        await forceOffShelfProduct(product.id, reason);
+      } else {
+        await allowPublishProduct(product.id);
+      }
+
+      toast.success(
+        action === "force_off_shelf"
+          ? "商品已强制下架"
+          : "已解除强制下架",
+      );
+      detail.refetch();
+      products.refetch();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1002) {
+        auth.refresh();
+      }
+      throw failure;
     }
-    if (status() === "on_sale") {
-      return "暂无在售商品";
-    }
-    if (status() === "off_shelf") {
-      return "暂无已下架商品";
-    }
-    return "暂无商品";
   }
 
   return (
@@ -192,7 +189,7 @@ export function Products() {
       />
 
       <FilterTabs
-        tabs={() => STATUS_TABS}
+        tabs={() => PRODUCT_STATUS_TABS}
         value={() => status()}
         onChange={selectStatus}
         testIDPrefix="product-tab"
@@ -201,7 +198,7 @@ export function Products() {
 
       {() => {
         if (initialLoading()) {
-          return <TableSkeleton columns={SKELETON_COLUMNS} />;
+          return <TableSkeleton columns={PRODUCT_SKELETON_COLUMNS} />;
         }
 
         const failure = products.error();
@@ -222,7 +219,7 @@ export function Products() {
         if (!data || data.items.length === 0) {
           return (
             <ListEmpty
-              title={emptyTitle()}
+              title={productEmptyTitle(archived(), status())}
               description={
                 archived()
                   ? "归档商品不会出现在普通商品列表里"
@@ -252,7 +249,7 @@ export function Products() {
         return (
           <ProductTable
             rows={data.items}
-            onOpen={(product) => openProduct(product.id)}
+            onOpen={(product) => openProduct(product)}
           />
         );
       }}
@@ -284,8 +281,14 @@ export function Products() {
             detailLoading={() => detail.loading()}
             detailFailure={() => detail.error()}
             closing={closing}
+            canForceOffShelf={auth.hasPermission("product.force_off_shelf")}
+            canAllowPublish={auth.hasPermission("product.allow_publish")}
             onClose={closeDetail}
             onRetryDetail={() => detail.refetch()}
+            onForceOffShelf={(reason) =>
+              changeProductStatus("force_off_shelf", reason)
+            }
+            onAllowPublish={() => changeProductStatus("allow_publish", "")}
           />
         );
       }}

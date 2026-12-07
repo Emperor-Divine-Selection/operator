@@ -53,3 +53,39 @@ export async function getOperatorProduct(
   }
   return envelope.data;
 }
+
+export async function forceOffShelfProduct(
+  productId: string,
+  reason: string,
+): Promise<OperatorProductDetail> {
+  const envelope = await request<OperatorProductDetail>(
+    `${API_PREFIX}/operator/products/${encodeURIComponent(
+      productId,
+    )}/force-off-shelf`,
+    {
+      method: "POST",
+      body: { reason },
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "强制下架成功但没有返回商品");
+  }
+  return envelope.data;
+}
+
+export async function allowPublishProduct(
+  productId: string,
+): Promise<OperatorProductDetail> {
+  const envelope = await request<OperatorProductDetail>(
+    `${API_PREFIX}/operator/products/${encodeURIComponent(
+      productId,
+    )}/allow-publish`,
+    { method: "POST" },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "解除成功但没有返回商品");
+  }
+  return envelope.data;
+}

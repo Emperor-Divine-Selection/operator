@@ -28,6 +28,13 @@ const viewer = {
   permissions: ["merchant_application.list", "merchant_application.review"],
 };
 
+const productViewer = {
+  ...root,
+  username: "product1",
+  nickname: "商品观察员",
+  permissions: ["product.view"],
+};
+
 const products: OperatorProduct[] = [
   {
     id: "product-tea",
@@ -276,6 +283,145 @@ test("opens product detail and closes it", async () => {
   await app.press("id:product-detail-close");
   await app.waitFor("text:基本信息", { state: "gone" });
   expect(app.shows("text:商品参数")).toBe(false);
+});
+
+test("forces a product off shelf and allows publishing again", async () => {
+  let forced = false;
+  let forcedReason = "";
+  const base = routeFor(root);
+
+  function currentDetail(): OperatorProductDetail {
+    return forced
+      ? {
+          ...teaDetail,
+          status: "off_shelf",
+          forced_off_shelf: true,
+          forced_off_shelf_reason: forcedReason,
+          forced_off_shelf_at: "2026-12-07T10:00:00+00:00",
+          forced_off_shelf_by: root.id,
+        }
+      : teaDetail;
+  }
+
+  function route(request: StubRequest): StubResponse {
+    if (
+      request.url.includes(
+        "/operator/products/product-tea/force-off-shelf",
+      )
+    ) {
+      const body = JSON.parse(request.body ?? "{}") as {
+        reason?: string;
+      };
+      forcedReason = body.reason?.trim() ?? "";
+      if (forcedReason.length < 2) {
+        return response({
+          code: 1003,
+          message: "原因太短",
+          data: null,
+          meta: {},
+          trace_id: "",
+        });
+      }
+      forced = true;
+      return response({
+        code: 0,
+        message: "ok",
+        data: currentDetail(),
+        meta: {},
+        trace_id: "",
+      });
+    }
+
+    if (
+      request.url.includes(
+        "/operator/products/product-tea/allow-publish",
+      )
+    ) {
+      forced = false;
+      return response({
+        code: 0,
+        message: "ok",
+        data: currentDetail(),
+        meta: {},
+        trace_id: "",
+      });
+    }
+
+    if (request.url.includes("/operator/products/product-tea")) {
+      return response({
+        code: 0,
+        message: "ok",
+        data: currentDetail(),
+        meta: {},
+        trace_id: "",
+      });
+    }
+
+    return base(request);
+  }
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1440,
+    height: 900,
+    network: {
+      "GET *": route,
+      "POST *": route,
+      "PATCH *": route,
+    },
+  });
+
+  await app.waitFor("text:商品监管");
+  await app.press("text:商品监管");
+  await app.waitFor("text:星云茶具");
+  await app.press("text:星云茶具");
+  await app.waitFor("id:product-force-off");
+
+  await app.press("id:product-force-off");
+  await app.waitFor("text:强制下架商品");
+  expect(app.enabled("id:product-force-off-confirm")).toBe(false);
+
+  await app.type("id:product-force-off-reason", "违");
+  expect(app.enabled("id:product-force-off-confirm")).toBe(false);
+  await app.type("id:product-force-off-reason", "规");
+  expect(app.enabled("id:product-force-off-confirm")).toBe(true);
+
+  await app.press("id:product-force-off-confirm");
+  await app.waitFor("text:商品已强制下架");
+  await app.waitFor("id:product-allow-publish");
+  await app.waitFor("text:该商品由运营强制下架");
+  expect(app.texts()).toContain("违规");
+
+  await app.press("id:product-allow-publish");
+  await app.waitFor(
+    "text:解除后商品不会自动上架，需要商家自己重新上架。",
+  );
+  await app.press("id:product-allow-publish-confirm");
+  await app.waitFor("text:已解除强制下架");
+  await app.waitFor("id:product-force-off");
+  await app.waitFor("text:该商品由运营强制下架", { state: "gone" });
+});
+
+test("hides moderation actions without permission", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1440,
+    height: 900,
+    network: {
+      "GET *": routeFor(productViewer),
+      "POST *": routeFor(productViewer),
+      "PATCH *": routeFor(productViewer),
+    },
+  });
+
+  await app.waitFor("text:商品监管");
+  await app.press("text:商品监管");
+  await app.waitFor("text:星云茶具");
+  await app.press("text:星云茶具");
+  await app.waitFor("text:基本信息");
+
+  expect(app.shows("id:product-force-off")).toBe(false);
+  expect(app.texts()).toContain("当前账号没有强制下架权限");
 });
 
 test("hides product supervision without permission", async () => {
