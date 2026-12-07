@@ -405,6 +405,32 @@ export interface UpdateAttributeOptionInput {
   sort_order?: number;
 }
 
+export type ShopStatus = "active" | "frozen";
+
+export type ShopStatusFilter = "" | ShopStatus;
+
+export interface ShopSummary {
+  id: string;
+  name: string;
+  status: ShopStatus;
+  created_at: string;
+  logo_url: string;
+  description: string;
+}
+
+export interface ShopDetail extends ShopSummary {
+  owner_username: string;
+  owner_email: string;
+  merchant_count: number;
+}
+
+export interface ListShopsQuery {
+  status?: ShopStatusFilter;
+  keyword?: string;
+  page?: number;
+  page_size?: number;
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;

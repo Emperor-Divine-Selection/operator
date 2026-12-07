@@ -1,5 +1,6 @@
 import {
   Adjustments,
+  BuildingStore,
   ClipboardList,
   FileSearch,
   Folders,
@@ -63,6 +64,13 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "merchants" },
         icon: Users,
         permission: "merchant.view",
+      },
+      {
+        key: "shops",
+        label: "店铺列表",
+        route: { name: "shops" },
+        icon: BuildingStore,
+        permission: "shop.view",
       },
     ],
   },

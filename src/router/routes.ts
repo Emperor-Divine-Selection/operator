@@ -2,6 +2,7 @@ export type Route =
   | { name: "applications" }
   | { name: "activation" }
   | { name: "merchants" }
+  | { name: "shops" }
   | { name: "categories" }
   | { name: "brands" }
   | { name: "specs" }
@@ -25,6 +26,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "merchants") {
     return "商户列表";
+  }
+  if (route.name === "shops") {
+    return "店铺列表";
   }
   if (route.name === "categories") {
     return "类目管理";
