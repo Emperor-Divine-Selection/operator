@@ -9,6 +9,7 @@ import {
 import type {
   OperatorProduct,
   OperatorProductDetail,
+  ProductModerationLog,
 } from "./src/api/types";
 
 const root = {
@@ -147,6 +148,27 @@ const teaDetail: OperatorProductDetail = {
   updated_at: "2026-12-06T09:00:00+00:00",
 };
 
+const teaLogs: ProductModerationLog[] = [
+  {
+    id: "log-allow",
+    product_id: "product-tea",
+    shop_id: "shop-tea",
+    operator_id: "operator-1",
+    action: "allow_publish",
+    reason: "",
+    created_at: "2026-12-07T11:00:00+00:00",
+  },
+  {
+    id: "log-force",
+    product_id: "product-tea",
+    shop_id: "shop-tea",
+    operator_id: "operator-1",
+    action: "force_off_shelf",
+    reason: "图片含违规内容",
+    created_at: "2026-12-07T10:00:00+00:00",
+  },
+];
+
 function routeFor(user: typeof root) {
   return (request: StubRequest): StubResponse => {
     const url = request.url;
@@ -157,6 +179,18 @@ function routeFor(user: typeof root) {
         message: "ok",
         data: user,
         meta: {},
+        trace_id: "",
+      });
+    }
+
+    if (
+      url.includes("/operator/products/product-tea/moderation-logs")
+    ) {
+      return response({
+        code: 0,
+        message: "ok",
+        data: teaLogs,
+        meta: { total: teaLogs.length, page: 1, page_size: 20 },
         trace_id: "",
       });
     }
@@ -279,6 +313,10 @@ test("opens product detail and closes it", async () => {
   expect(app.texts()).toContain("材质");
   expect(app.texts()).toContain("陶瓷");
   expect(app.texts()).toContain("一套两只，手作釉色。");
+  expect(app.texts()).toContain("监管历史");
+  expect(app.texts()).toContain("共 2 条");
+  expect(app.texts()).toContain("图片含违规内容");
+  expect(app.texts()).toContain("操作人 ID operator-1");
 
   await app.press("id:product-detail-close");
   await app.waitFor("text:基本信息", { state: "gone" });
@@ -288,6 +326,7 @@ test("opens product detail and closes it", async () => {
 test("forces a product off shelf and allows publishing again", async () => {
   let forced = false;
   let forcedReason = "";
+  let moderationLogs = [...teaLogs];
   const base = routeFor(root);
 
   function currentDetail(): OperatorProductDetail {
@@ -304,6 +343,24 @@ test("forces a product off shelf and allows publishing again", async () => {
   }
 
   function route(request: StubRequest): StubResponse {
+    if (
+      request.url.includes(
+        "/operator/products/product-tea/moderation-logs",
+      )
+    ) {
+      return response({
+        code: 0,
+        message: "ok",
+        data: moderationLogs,
+        meta: {
+          total: moderationLogs.length,
+          page: 1,
+          page_size: 20,
+        },
+        trace_id: "",
+      });
+    }
+
     if (
       request.url.includes(
         "/operator/products/product-tea/force-off-shelf",
@@ -323,6 +380,18 @@ test("forces a product off shelf and allows publishing again", async () => {
         });
       }
       forced = true;
+      moderationLogs = [
+        {
+          id: "log-new-force",
+          product_id: "product-tea",
+          shop_id: "shop-tea",
+          operator_id: root.id,
+          action: "force_off_shelf",
+          reason: forcedReason,
+          created_at: "2026-12-07T12:00:00+00:00",
+        },
+        ...moderationLogs,
+      ];
       return response({
         code: 0,
         message: "ok",
@@ -338,6 +407,18 @@ test("forces a product off shelf and allows publishing again", async () => {
       )
     ) {
       forced = false;
+      moderationLogs = [
+        {
+          id: "log-new-allow",
+          product_id: "product-tea",
+          shop_id: "shop-tea",
+          operator_id: root.id,
+          action: "allow_publish",
+          reason: "",
+          created_at: "2026-12-07T13:00:00+00:00",
+        },
+        ...moderationLogs,
+      ];
       return response({
         code: 0,
         message: "ok",
@@ -390,6 +471,7 @@ test("forces a product off shelf and allows publishing again", async () => {
   await app.waitFor("text:商品已强制下架");
   await app.waitFor("id:product-allow-publish");
   await app.waitFor("text:该商品由运营强制下架");
+  await app.waitFor("text:共 3 条");
   expect(app.texts()).toContain("违规");
 
   await app.press("id:product-allow-publish");
@@ -400,6 +482,42 @@ test("forces a product off shelf and allows publishing again", async () => {
   await app.waitFor("text:已解除强制下架");
   await app.waitFor("id:product-force-off");
   await app.waitFor("text:该商品由运营强制下架", { state: "gone" });
+  await app.waitFor("text:共 4 条");
+});
+
+test("shows an empty moderation history", async () => {
+  const base = routeFor(root);
+
+  function route(request: StubRequest): StubResponse {
+    if (request.url.includes("/moderation-logs")) {
+      return response({
+        code: 0,
+        message: "ok",
+        data: [],
+        meta: { total: 0, page: 1, page_size: 20 },
+        trace_id: "",
+      });
+    }
+    return base(request);
+  }
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1440,
+    height: 900,
+    network: {
+      "GET *": route,
+      "POST *": route,
+      "PATCH *": route,
+    },
+  });
+
+  await app.waitFor("text:商品监管");
+  await app.press("text:商品监管");
+  await app.waitFor("text:星云茶具");
+  await app.press("text:星云茶具");
+  await app.waitFor("text:暂无监管记录");
+  expect(app.texts()).toContain("共 0 条");
 });
 
 test("hides moderation actions without permission", async () => {

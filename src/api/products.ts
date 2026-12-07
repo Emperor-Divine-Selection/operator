@@ -4,6 +4,7 @@ import type {
   Meta,
   OperatorProduct,
   OperatorProductDetail,
+  ProductModerationLog,
 } from "./types";
 
 function buildListQuery(query: ListOperatorProductsQuery): string {
@@ -88,4 +89,30 @@ export async function allowPublishProduct(
     throw new ApiError(5000, "解除成功但没有返回商品");
   }
   return envelope.data;
+}
+
+export async function listProductModerationLogs(
+  productId: string,
+  query: { page?: number; page_size?: number } = {},
+): Promise<{ items: ProductModerationLog[]; meta: Meta }> {
+  const parts: string[] = [];
+
+  if (query.page !== undefined) {
+    parts.push(`page=${query.page}`);
+  }
+  if (query.page_size !== undefined) {
+    parts.push(`page_size=${query.page_size}`);
+  }
+
+  const suffix = parts.length === 0 ? "" : `?${parts.join("&")}`;
+  const envelope = await request<ProductModerationLog[]>(
+    `${API_PREFIX}/operator/products/${encodeURIComponent(
+      productId,
+    )}/moderation-logs${suffix}`,
+  );
+
+  return {
+    items: envelope.data ?? [],
+    meta: envelope.meta,
+  };
 }

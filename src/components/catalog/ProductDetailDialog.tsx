@@ -1,17 +1,36 @@
-import { LayoutAnimation, Scroll, signal, Text, View } from "nsh";
+import {
+  effect,
+  LayoutAnimation,
+  resource,
+  Scroll,
+  signal,
+  Text,
+  View,
+} from "nsh";
 import { Button } from "nsh/base";
 
+import { ApiError } from "../../api/client";
+import { listProductModerationLogs } from "../../api/products";
 import type {
   OperatorProduct,
   OperatorProductDetail,
 } from "../../api/types";
+import { auth } from "../../stores/auth";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
 import { ProductActionPanel } from "./ProductActionPanel";
 import { ProductDetailBody } from "./ProductDetailBody";
+import { ProductDetailFooter } from "./ProductDetailFooter";
 import { ProductDetailHeader } from "./ProductDetailHeader";
+import {
+  MAX_MODERATION_LOGS,
+  ProductModerationHistory,
+} from "./ProductModerationHistory";
 
 export type ProductAction = "force_off_shelf" | "allow_publish";
+
+const LOG_PAGE_SIZE = 20;
+const LOG_MAX = MAX_MODERATION_LOGS;
 
 export function ProductDetailDialog(props: {
   product: OperatorProduct;
@@ -30,6 +49,23 @@ export function ProductDetailDialog(props: {
   const reason = signal("");
   const error = signal<string | null>(null);
   const submitting = signal(false);
+  const logLimit = signal(LOG_PAGE_SIZE);
+
+  const logs = resource(
+    () => ({ productId: props.product.id, limit: logLimit() }),
+    ({ productId, limit }) =>
+      listProductModerationLogs(productId, {
+        page: 1,
+        page_size: limit,
+      }),
+  );
+
+  effect(() => {
+    const failure = logs.error();
+    if (failure instanceof ApiError && failure.code === 1002) {
+      auth.refresh();
+    }
+  });
 
   const disabled = () => props.closing() || submitting();
 
@@ -55,6 +91,10 @@ export function ProductDetailDialog(props: {
     action.set(null);
   }
 
+  function loadMoreLogs() {
+    logLimit.update((value) => Math.min(value + LOG_PAGE_SIZE, LOG_MAX));
+  }
+
   async function confirmAction() {
     const current = action();
     if (current === null || disabled()) {
@@ -76,6 +116,7 @@ export function ProductDetailDialog(props: {
       );
       reason.set("");
       action.set(null);
+      logs.refetch();
     } catch (failure) {
       error.set(
         current === "force_off_shelf"
@@ -91,52 +132,6 @@ export function ProductDetailDialog(props: {
     } finally {
       submitting.set(false);
     }
-  }
-
-  function actionFor(
-    detail: OperatorProductDetail | null | undefined,
-  ): ProductAction | null {
-    if (!detail || detail.archived) {
-      return null;
-    }
-    if (detail.forced_off_shelf) {
-      return props.canAllowPublish ? "allow_publish" : null;
-    }
-    if (detail.status === "on_sale") {
-      return props.canForceOffShelf ? "force_off_shelf" : null;
-    }
-    return null;
-  }
-
-  function footerText(
-    detail: OperatorProductDetail | null | undefined,
-  ): string {
-    if (props.detailLoading()) {
-      return "正在读取商品状态…";
-    }
-    if (props.detailFailure() !== undefined) {
-      return "商品详情加载失败";
-    }
-    if (!detail) {
-      return "商品详情不可用";
-    }
-    if (detail.archived) {
-      return "归档商品不可操作";
-    }
-    if (detail.forced_off_shelf) {
-      return props.canAllowPublish
-        ? "商品已被强制下架"
-        : "当前账号没有解除权限";
-    }
-    if (detail.status === "on_sale") {
-      return props.canForceOffShelf
-        ? "监管操作"
-        : "当前账号没有强制下架权限";
-    }
-    if (detail.status === "off_shelf") {
-      return "商品已由商家自行下架";
-    }
-    return "草稿商品不可监管操作";
   }
 
   return (
@@ -201,7 +196,21 @@ export function ProductDetailDialog(props: {
             );
           }
 
-          return <ProductDetailBody detail={detail} />;
+          return (
+            <View class="gap-0">
+              <ProductDetailBody detail={detail} />
+              <View class="px-6 pb-6">
+                <ProductModerationHistory
+                  logs={() => logs()?.items}
+                  loading={() => logs.loading()}
+                  failure={() => logs.error()}
+                  total={() => logs()?.meta.total ?? 0}
+                  onRetry={() => logs.refetch()}
+                  onLoadMore={loadMoreLogs}
+                />
+              </View>
+            </View>
+          );
         }}
       </Scroll>
 
@@ -224,37 +233,17 @@ export function ProductDetailDialog(props: {
           );
         }
 
-        const detail = props.detail();
-        const next = actionFor(detail);
-
         return (
-          <View class="flex-row items-center justify-between gap-3 border-t border-border px-6 py-4">
-            <Text class="text-xs text-muted-foreground">
-              {footerText(detail)}
-            </Text>
-
-            {next === "force_off_shelf" ? (
-              <Button
-                testID="product-force-off"
-                onPress={() => openAction("force_off_shelf")}
-                disabled={disabled()}
-                class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 hover:bg-destructive/15 active:bg-destructive/20 disabled:opacity-40"
-              >
-                <Text class="text-xs text-destructive">强制下架</Text>
-              </Button>
-            ) : next === "allow_publish" ? (
-              <Button
-                testID="product-allow-publish"
-                onPress={() => openAction("allow_publish")}
-                disabled={disabled()}
-                class="rounded-md bg-primary px-3 py-2 hover:bg-primary/90 active:bg-primary/90 disabled:opacity-40"
-              >
-                <Text class="text-xs font-semibold text-primary-foreground">
-                  解除强制下架
-                </Text>
-              </Button>
-            ) : null}
-          </View>
+          <ProductDetailFooter
+            detail={props.detail}
+            loading={props.detailLoading}
+            failure={props.detailFailure}
+            disabled={disabled}
+            canForceOffShelf={props.canForceOffShelf}
+            canAllowPublish={props.canAllowPublish}
+            onForceOffShelf={() => openAction("force_off_shelf")}
+            onAllowPublish={() => openAction("allow_publish")}
+          />
         );
       }}
     </ContentDialog>

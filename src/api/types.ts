@@ -252,6 +252,16 @@ export interface OperatorProductDetail {
   shop_description: string;
 }
 
+export interface ProductModerationLog {
+  id: string;
+  product_id: string;
+  shop_id: string;
+  operator_id: string;
+  action: string;
+  reason: string;
+  created_at: string;
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;
