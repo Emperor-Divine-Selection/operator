@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  FileSearch,
   Folders,
   MailPlus,
   Package,
@@ -115,6 +116,19 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "operators" },
         icon: UsersCog,
         permission: "operator.account.manage",
+      },
+    ],
+  },
+  {
+    key: "audit",
+    label: "审计",
+    items: [
+      {
+        key: "audit",
+        label: "审计日志",
+        route: { name: "audit" },
+        icon: FileSearch,
+        permission: "audit.view",
       },
     ],
   },

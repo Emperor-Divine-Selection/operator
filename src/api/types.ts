@@ -318,6 +318,46 @@ export interface CreateOperatorAccountInput {
   role_id: string;
 }
 
+export interface AuditLog {
+  id: string;
+  scope: string;
+  shop_id: string;
+  actor_id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  detail: Record<string, unknown>;
+  ip: string;
+  user_agent: string;
+  created_at: string;
+}
+
+export interface CatalogAuditLog {
+  id: string;
+  actor_id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  detail: Record<string, unknown>;
+  ip: string;
+  user_agent: string;
+  created_at: string;
+}
+
+export type AuditTab = "identity" | "catalog";
+
+export interface AuditLogQuery {
+  action?: string;
+  actor_id?: string;
+  shop_id?: string;
+  target_type?: string;
+  target_id?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  page_size?: number;
+}
+
 export type BrandStatus = "active" | "disabled";
 
 export type BrandStatusFilter = "" | BrandStatus;

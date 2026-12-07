@@ -8,6 +8,7 @@ export type Route =
   | { name: "products" }
   | { name: "roles" }
   | { name: "operators" }
+  | { name: "audit" }
   | { name: "account" };
 
 export function createInitialRoutes(): Route[] {
@@ -41,6 +42,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "operators") {
     return "运营账号";
+  }
+  if (route.name === "audit") {
+    return "审计日志";
   }
   return "个人中心";
 }
