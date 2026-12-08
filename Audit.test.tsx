@@ -215,16 +215,20 @@ test("lists identity and content audit logs", async () => {
   const app = await openAudit(root);
 
   expect(app.texts()).toContain("创建角色组");
-  expect(app.texts()).toContain("operator.role.created");
-  expect(app.texts()).toContain("角色组");
+  expect(app.texts()).not.toContain("operator.role.created");
+  expect(app.texts()).toContain("角色组 · 内容审核");
   expect(app.texts()).toContain("127.0.0.1");
   expect(app.texts()).not.toContain(actorId);
 
   await app.press("text:创建角色组");
   await app.waitFor("text:审计详情");
-  expect(app.texts()).toContain(actorId);
+  expect(app.texts()).toContain("运营账号");
   expect(app.texts()).toContain("内容审核");
   expect(app.texts()).toContain("权限");
+  await app.press("id:audit-detail-technical");
+  await app.waitFor("text:操作码");
+  expect(app.texts()).toContain(actorId);
+  expect(app.texts()).toContain("operator.role.created");
 
   await app.press("id:audit-detail-close");
   await app.waitFor("text:审计详情", { state: "gone" });
@@ -243,9 +247,10 @@ test("filters audit logs by action", async () => {
 
   expect(app.texts()).toContain("全部时间");
 
-  await app.type("id:audit-filter-action", "operator.shop.frozen");
+  await app.press("id:audit-filter-action");
+  await app.press("text:冻结店铺 >> nth=1");
   await app.press("id:audit-filter-apply");
-  await app.waitFor("text:冻结店铺");
+  await app.waitFor("text:创建角色组", { state: "gone" });
   expect(app.shows("text:创建角色组")).toBe(false);
 
   await app.press("id:audit-filter-reset");

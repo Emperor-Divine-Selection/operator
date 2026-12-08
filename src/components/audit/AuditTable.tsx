@@ -3,8 +3,8 @@ import { DataTable, type DataTableColumn } from "nsh/base";
 
 import {
   auditActionLabel,
-  auditTargetLabel,
-  shortId,
+  auditActorLabel,
+  auditTargetText,
   type AuditRow,
 } from "../../utils/audit";
 import { formatDateTime } from "../../utils/format";
@@ -19,6 +19,7 @@ const COLUMNS: DataTableColumn[] = [
 
 export function AuditTable(props: {
   rows: AuditRow[];
+  selfId: string;
   onOpen: (row: AuditRow) => void;
 }) {
   function openRow(row: number) {
@@ -34,7 +35,7 @@ export function AuditTable(props: {
         class="flex-1"
         data={props.rows}
         columns={COLUMNS}
-        rowHeight={56}
+        rowHeight={48}
         headerHeight={40}
         fontSize={13}
         selection={null}
@@ -73,35 +74,25 @@ export function AuditTable(props: {
 
           if (cell.key === "action") {
             return (
-              <View class="min-w-0 gap-0.5">
-                <Text class="truncate text-sm text-foreground">
-                  {auditActionLabel(row.action)}
-                </Text>
-                <Text class="truncate font-mono text-[10px] text-muted-foreground">
-                  {row.action}
-                </Text>
-              </View>
+              <Text class="truncate text-sm text-foreground">
+                {auditActionLabel(row.action)}
+              </Text>
             );
           }
 
           if (cell.key === "actor") {
             return (
-              <Text class="font-mono text-[11px] text-muted-foreground">
-                {shortId(row.actorId)}
+              <Text class="truncate text-sm text-foreground">
+                {auditActorLabel(row.actorId, props.selfId)}
               </Text>
             );
           }
 
           if (cell.key === "target") {
             return (
-              <View class="min-w-0 gap-0.5">
-                <Text class="truncate text-sm text-foreground">
-                  {auditTargetLabel(row.targetType)}
-                </Text>
-                <Text class="truncate font-mono text-[10px] text-muted-foreground">
-                  {shortId(row.targetId)}
-                </Text>
-              </View>
+              <Text class="truncate text-sm text-foreground">
+                {auditTargetText(row)}
+              </Text>
             );
           }
 

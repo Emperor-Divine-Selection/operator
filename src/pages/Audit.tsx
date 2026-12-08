@@ -88,11 +88,8 @@ export function Audit() {
     }),
     async ({ tab, page, pageSize, filters }): Promise<AuditPage> => {
       const query: AuditLogQuery = {
-        action: filters.action.trim(),
-        actor_id: filters.actorId.trim(),
-        shop_id: filters.shopId.trim(),
-        target_type: filters.targetType.trim(),
-        target_id: filters.targetId.trim(),
+        action: filters.action,
+        target_type: filters.targetType,
         from: dateStart(filters.fromDate),
         to: dateEnd(filters.toDate),
         page,
@@ -222,7 +219,7 @@ export function Audit() {
                 failure,
                 "加载失败，请稍后重试",
                 {
-                  1003: "筛选条件格式不正确，请检查 UUID 和日期",
+                  1003: "筛选条件不合法，请稍后重试",
                   1005: "没有查看审计日志的权限",
                 },
               )}
@@ -263,6 +260,7 @@ export function Audit() {
         return (
           <AuditTable
             rows={data.items}
+            selfId={auth.currentUser()?.id ?? ""}
             onOpen={(row) => selected.set(row)}
           />
         );
@@ -291,6 +289,7 @@ export function Audit() {
         return (
           <AuditDetailDialog
             row={row}
+            selfId={auth.currentUser()?.id ?? ""}
             onClose={() => selected.set(null)}
           />
         );

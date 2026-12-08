@@ -49,6 +49,10 @@ const ACTION_LABELS: Record<string, string> = {
   "operator.attribute_option.created": "创建参数选项",
   "operator.attribute_option.updated": "编辑参数选项",
   "operator.attribute_option.deleted": "删除参数选项",
+  "merchant.product.published": "商品上架",
+  "merchant.product.off_shelved": "商品下架",
+  "merchant.product.archived": "商品归档",
+  "merchant.product.restored": "商品恢复",
 };
 
 const TARGET_LABELS: Record<string, string> = {
@@ -95,6 +99,88 @@ export type AuditDetailEntry = {
 
 export function auditActionLabel(action: string): string {
   return ACTION_LABELS[action] ?? action;
+}
+
+const CATALOG_ACTION_PREFIXES = [
+  "operator.category.",
+  "operator.brand.",
+  "operator.spec_group.",
+  "operator.spec_value.",
+  "operator.attribute.",
+  "operator.attribute_option.",
+  "merchant.product.",
+];
+
+export function auditActionOptions(
+  tab: "identity" | "catalog",
+): { value: string; title: string }[] {
+  return Object.entries(ACTION_LABELS)
+    .filter(([action]) => {
+      const isCatalog = CATALOG_ACTION_PREFIXES.some((prefix) =>
+        action.startsWith(prefix),
+      );
+      if (tab === "catalog") {
+        return isCatalog;
+      }
+      return !isCatalog && !action.startsWith("shop.");
+    })
+    .map(([value, title]) => ({ value, title }))
+    .sort((left, right) => left.title.localeCompare(right.title, "zh-CN"));
+}
+
+export function auditTargetOptions(
+  tab: "identity" | "catalog",
+): { value: string; title: string }[] {
+  const identity = [
+    "operator",
+    "operator_role",
+    "merchant_application",
+    "merchant",
+    "shop",
+  ];
+  const catalog = [
+    "category",
+    "brand",
+    "spec_group",
+    "spec_value",
+    "attribute",
+    "attribute_option",
+    "product",
+  ];
+
+  return (tab === "catalog" ? catalog : identity).map((value) => ({
+    value,
+    title: TARGET_LABELS[value] ?? value,
+  }));
+}
+
+export function auditActorLabel(actorId: string, selfId: string): string {
+  return actorId !== "" && actorId === selfId ? "本人" : "运营账号";
+}
+
+/** 从 detail 里尽量取一个人能读的对象名；取不到就只显示对象类型。 */
+export function auditTargetName(row: AuditRow): string {
+  const candidates = [
+    row.detail.name,
+    row.detail.shop_name,
+    row.detail.username,
+    row.detail.nickname,
+    row.detail.value,
+    row.detail.title,
+  ];
+
+  for (const value of candidates) {
+    if (typeof value === "string" && value.trim() !== "") {
+      return value.trim();
+    }
+  }
+  return "";
+}
+
+export function auditTargetText(row: AuditRow): string {
+  const label = auditTargetLabel(row.targetType);
+  const name = auditTargetName(row);
+  return name === "" ? label : `${label} · ${name}`;
 }
 
 export function auditTargetLabel(targetType: string): string {

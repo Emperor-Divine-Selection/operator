@@ -1,13 +1,14 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "nsh-icon";
 import { X } from "nsh-icon-tabler";
 
 import {
   auditActionLabel,
+  auditActorLabel,
   auditDetailEntries,
   auditScopeLabel,
-  auditTargetLabel,
+  auditTargetText,
   type AuditRow,
 } from "../../utils/audit";
 import { formatDateTime } from "../../utils/format";
@@ -16,9 +17,11 @@ import { DetailField } from "../forms/FormBits";
 
 export function AuditDetailDialog(props: {
   row: AuditRow;
+  selfId: string;
   onClose: () => void;
 }) {
   const entries = () => auditDetailEntries(props.row.detail);
+  const technical = signal(false);
 
   return (
     <ContentDialog
@@ -39,8 +42,9 @@ export function AuditDetailDialog(props: {
           <Text class="text-xl font-semibold text-foreground">
             {auditActionLabel(props.row.action)}
           </Text>
-          <Text class="font-mono text-[10px] text-muted-foreground">
-            {props.row.action}
+          <Text class="text-[11px] text-muted-foreground">
+            {formatDateTime(props.row.createdAt)} ·{" "}
+            {auditActorLabel(props.row.actorId, props.selfId)}
           </Text>
         </View>
 
@@ -60,18 +64,16 @@ export function AuditDetailDialog(props: {
             <View class="flex-row items-stretch gap-5">
               <View class="flex-1 gap-3">
                 <DetailField
-                  label="操作者 ID"
-                  value={props.row.actorId}
-                  mono
+                  label="操作者"
+                  value={auditActorLabel(props.row.actorId, props.selfId)}
                 />
                 <DetailField
-                  label="目标类型"
-                  value={auditTargetLabel(props.row.targetType)}
+                  label="操作"
+                  value={auditActionLabel(props.row.action)}
                 />
                 <DetailField
-                  label="目标 ID"
-                  value={props.row.targetId}
-                  mono
+                  label="对象"
+                  value={auditTargetText(props.row)}
                 />
                 <DetailField label="IP" value={props.row.ip} mono />
               </View>
@@ -86,11 +88,6 @@ export function AuditDetailDialog(props: {
                 <DetailField
                   label="范围"
                   value={auditScopeLabel(props.row.scope)}
-                />
-                <DetailField
-                  label="店铺 ID"
-                  value={props.row.shopId}
-                  mono
                 />
               </View>
             </View>
@@ -117,7 +114,7 @@ export function AuditDetailDialog(props: {
                       <Text class="w-32 shrink-0 text-xs text-muted-foreground">
                         {entry.label}
                       </Text>
-                      <Text class="flex-1 font-mono text-[11px] leading-5 text-foreground">
+                      <Text class="flex-1 text-sm leading-5 text-foreground">
                         {entry.value}
                       </Text>
                     </View>
@@ -128,12 +125,56 @@ export function AuditDetailDialog(props: {
           </View>
 
           <View class="rounded-xl border border-border bg-background/40 p-5">
-            <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              User-Agent
-            </Text>
-            <Text class="mt-3 font-mono text-[11px] leading-5 text-muted-foreground">
-              {props.row.userAgent || "—"}
-            </Text>
+            <View class="flex-row items-center justify-between gap-3">
+              <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                技术信息
+              </Text>
+              <Button
+                testID="audit-detail-technical"
+                onPress={() => technical.update((value) => !value)}
+                class="rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
+              >
+                <Text class="text-[10px] text-muted-foreground">
+                  {() => (technical() ? "收起" : "展开")}
+                </Text>
+              </Button>
+            </View>
+
+            {() =>
+              technical() ? (
+                <View class="mt-3 gap-2.5">
+                  <DetailField
+                    label="操作码"
+                    value={props.row.action}
+                    mono
+                  />
+                  <DetailField
+                    label="操作者 ID"
+                    value={props.row.actorId}
+                    mono
+                  />
+                  <DetailField
+                    label="对象 ID"
+                    value={props.row.targetId}
+                    mono
+                  />
+                  <DetailField
+                    label="店铺 ID"
+                    value={props.row.shopId}
+                    mono
+                  />
+                  <DetailField
+                    label="User-Agent"
+                    value={props.row.userAgent}
+                    mono
+                  />
+                </View>
+              ) : (
+                <Text class="mt-3 text-xs text-muted-foreground">
+                  排障时展开；日常审计不需要看这些字段。
+                </Text>
+              )
+            }
           </View>
         </View>
       </Scroll>
