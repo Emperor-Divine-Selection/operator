@@ -3,7 +3,7 @@
 > 这是 operator 仓库的工作说明和局部规格，不是 runeshop 文档的复制品。
 > 后端接口、字段、错误码的最终真相是 `../runeshop/AGENTS.md` 的 §5–§7；
 > 这里记录 operator 自己的实现、页面规则和容易踩的坑。
-> 最后更新：2026-12-07
+> 最后更新：2026-12-08
 
 ## 0. 现在能做什么
 
@@ -501,12 +501,14 @@ operator.role.manage / operator.account.manage / audit.view
 - 停用账号会立即踢掉登录；重置密码也会踢会话，并重新要求首次改密
 - `super_admin` 账号不能换组、停用或重置密码，前端隐藏动作，后端也会拒绝
 
-### 审计（2026-12-07）
+### 审计（2026-12-08）
 
 - 身份审计 `GET /operator/audit-logs`：`scope = operator`，支持
   `action` / `actor_id` / `shop_id` / `target_type` / `target_id` / `from` / `to`
 - 内容审计 `GET /operator/catalog-audit-logs`：类目 / 品牌 / 规格组 / 规格值 /
-  参数 / 参数选项；写操作与审计在同一事务
+  参数 / 参数选项，以及商户商品改价 / 上架 / 下架 / 归档 / 恢复；
+  写操作与审计在同一事务
+- 商户商品动作的 `actor_id` 是商户账号，`detail.shop_id` 是店铺
 - 过滤参数都可省略；`from` / `to` 用 RFC3339；
   非法 UUID / 时间 / `from > to` → `1003`
 - 商品监管历史仍在 `GET /operator/products/{id}/moderation-logs`，暂未并入审计
