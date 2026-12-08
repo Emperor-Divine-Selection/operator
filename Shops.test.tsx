@@ -227,6 +227,7 @@ test("filters by keyword and status", async () => {
   await app.type("id:shop-keyword", "旧日");
   await app.press("id:shop-search");
   await app.waitFor("text:旧日纸品");
+  await app.waitFor("text:星云文创", { state: "gone" });
   expect(app.shows("text:星云文创")).toBe(false);
 
   await app.press("id:shop-tab-active");
