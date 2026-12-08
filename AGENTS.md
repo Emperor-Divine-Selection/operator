@@ -506,8 +506,8 @@ operator.role.manage / operator.account.manage / audit.view
 - 身份审计 `GET /operator/audit-logs`：`scope = operator`，支持
   `action` / `actor_id` / `shop_id` / `target_type` / `target_id` / `from` / `to`
 - 内容审计 `GET /operator/catalog-audit-logs`：类目 / 品牌 / 规格组 / 规格值 /
-  参数 / 参数选项，以及商户商品改价 / 上架 / 下架 / 归档 / 恢复；
-  写操作与审计在同一事务
+  参数 / 参数选项，以及商户商品创建 / 编辑 / 图集 / 参数 / 改价 / 上下架 / 归档 / 恢复、
+  SKU 新增 / 修改 / 删除 / 改价；写操作与审计在同一事务
 - 商户商品动作的 `actor_id` 是商户账号，`detail.shop_id` 是店铺
 - 过滤参数都可省略；`from` / `to` 用 RFC3339；
   非法 UUID / 时间 / `from > to` → `1003`
